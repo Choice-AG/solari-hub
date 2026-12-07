@@ -5,7 +5,7 @@
 //   node scripts/build.mjs --sheet copia.json usa una copia guardada con --save
 //   node scripts/build.mjs --save copia.json  además guarda lo leído del Excel (para probar sin conexión)
 //
-// Variables: SITE_PASSWORD (obligatoria), SHEET_ID y GOOGLE_SERVICE_ACCOUNT (para leer el Excel), LIVE_URL (opcional: si la web publicada ya tiene
+// Variables: SITE_PASSWORD (obligatoria), SHEET_ID y GOOGLE_SERVICE_ACCOUNT (para leer el Excel), BRIDGE_URL y BRIDGE_TOKEN (para guardar desde la web), LIVE_URL (opcional: si la web publicada ya tiene
 // estos mismos datos, avisa a GitHub de que no hace falta volver a publicar).
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
@@ -33,6 +33,9 @@ const sheet = arg('--sheet')
 if (arg('--save')) { await mkdir(dirname(resolve(arg('--save'))), { recursive: true }); await writeFile(arg('--save'), JSON.stringify(sheet)); }
 
 const data = parseSheet(sheet, config);
+// Puente para guardar desde la web (opcional). Va dentro de los datos cifrados: solo lo ve quien tiene la contraseña.
+if (process.env.BRIDGE_URL && process.env.BRIDGE_TOKEN) data.BRIDGE = { url: process.env.BRIDGE_URL, token: process.env.BRIDGE_TOKEN };
+else console.log('Sin puente (BRIDGE_URL y BRIDGE_TOKEN): la web no podrá guardar en el Excel.');
 data.WARNINGS.forEach(w => console.warn('Aviso:', w));
 const counts = Object.entries(data).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `${k} ${v.length}`).join(', ');
 console.log(`Datos leídos: ${counts}`);
@@ -49,9 +52,9 @@ const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k
 const b64 = u => Buffer.from(u).toString('base64');
 const payload = JSON.stringify({ v: 1, iter: ITERATIONS, salt: b64(salt), iv: b64(iv), ct: b64(ct) });
 
-// La página = plantilla + lector de replays + lista de campeones (para nombrar los de las replays)
+// La página = plantilla + cambios desde la web + lector de replays + lista de campeones (para nombrar los de las replays)
 const champsJs = (await readFile(new URL('scripts/champions.mjs', root), 'utf8')).replace(/^export /gm, '');
-const replaysJs = await readFile(new URL('web/replays.js', root), 'utf8');
+const replaysJs = [await readFile(new URL('web/live.js', root), 'utf8'), await readFile(new URL('web/replays.js', root), 'utf8')].join('\n');
 const icons = await championIcons();
 console.log(`Iconos de campeones: parche ${icons.v}, ${Object.keys(icons.ids).length} de ${CHAMPIONS.length}.`);
 const template = (await readFile(new URL('web/template.html', root), 'utf8'))

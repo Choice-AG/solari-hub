@@ -6,7 +6,7 @@
 <title>Solari eSports Hub</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https://ddragon.leagueoflegends.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https://ddragon.leagueoflegends.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -248,6 +248,21 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .replay-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .replay-form label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
 .replay-form .search { max-width: none; flex: none; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .2s; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: .9rem; z-index: 50; max-width: min(92vw, 520px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.bad { background: var(--loss-soft); color: var(--loss); border-color: var(--loss); }
+.chip.web { background: var(--accent-soft); color: var(--accent); }
+.x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1.05rem; line-height: 1; padding: 0 4px; }
+.x:hover { color: var(--loss); }
+.edit-form { margin-top: 10px; }
+.go-btn:disabled { opacity: .45; cursor: default; }
+details.panel > summary { cursor: pointer; }
+details.panel[open] > summary { margin-bottom: 6px; }
+.web-block { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+.web-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .88rem; }
+.web-notes li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.avail.editing .c { border: 0; cursor: pointer; }
+.alert .edit-form { flex-basis: 100%; margin-top: 4px; }
 .go-btn { border: 0; border-radius: 8px; padding: 8px 14px; background: var(--accent); color: var(--on-accent, #fff); font-weight: 600; cursor: pointer; font-size: .85rem; }
 /* Pantalla de contraseña */
 body.locked > :not(#gate) { display: none !important; }
@@ -297,6 +312,7 @@ body:not(.locked) #gate { display: none; }
   </div>
 </header>
 <main class="wrap" id="view"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="wrap" style="padding-block: 0 32px">
   <p class="foot"><span id="updated"></span> <button type="button" class="linkish" id="logout">Olvidar la contraseña en este dispositivo</button></p>
 </div>
@@ -310,7 +326,7 @@ const ICONS = /*__ICONS__*/{};
 </script>
 <script>
 function startApp(D) {
-const { REPLAYS = [], UPDATED, WARNINGS, SERIES, EVENTS, LKK, SCOUT, CHAMPS, MAPS_PLAYED, BANS, PICKTYPE, PLAYERS, KARKUP, TIER, SOLOQ, META, AVAIL } = D;
+const { UPDATED, WARNINGS, SERIES, EVENTS, LKK, SCOUT, CHAMPS, MAPS_PLAYED, BANS, PICKTYPE, PLAYERS, KARKUP, TIER, SOLOQ, META, AVAIL } = D;
 const ROLES = { TOP: 'Top', JNG: 'Jungla', MID: 'Mid', ADC: 'ADC', SUP: 'Support' };
 const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const DOW_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -391,7 +407,7 @@ function renderHome() {
     </section>`;
   }
   const pendingHtml = pending.map(e => `<div class="alert"><b>Falta apuntar un resultado:</b> ${esc(e.rival)} (${esc(e.comp)} ${esc(e.round)}, ${esc(fmtShort(e.date))} a las ${esc(e.time)}).
-    ${SCOUT.some(t => t.name === e.rival) ? `<button class="ghost" data-act="go" data-to="rivales">Ver su ficha</button>` : ''}</div>`).join('');
+    ${SCOUT.some(t => t.name === e.rival) ? `<button class="ghost" data-act="go" data-to="rivales">Ver su ficha</button>` : ''}${resultForm(e)}</div>`).join('');
 
   const tile = (label, o, extra = '') => `<div class="tile"><span class="eyebrow">${label}</span>
     <div class="big num">${o.wr}%<small>de series ganadas</small></div>
@@ -454,6 +470,7 @@ function renderMatches() {
   return `<div class="head"><div><span class="eyebrow">${SERIES.length} series desde septiembre</span><h1>Partidos</h1></div>
     <div class="controls"><div class="seg" role="group" aria-label="Tipo">${seg}</div>
     <input id="q" class="search" type="search" placeholder="Buscar rival o competición" value="${esc(state.q)}" aria-label="Buscar rival"></div></div>
+    <details class="panel"><summary><b>Apuntar una serie</b> <span class="note">Se guarda en la pestaña «${WEB_TAB}». Si luego el coach la apunta en el Calendario, manda la suya.</span></summary>${resultForm()}</details>
     <section class="panel" id="mlist">${matchList()}</section>`;
 }
 function matchList() {
@@ -467,7 +484,8 @@ function matchList() {
     const flags = [s.comp ? `<span class="chip comp">${s.comp}</span>` : '',
       s.note ? `<span class="chip warn" title="Tal cual en el Excel">${esc(s.note)}</span>` : '',
       s.origDate ? `<span class="chip" title="En el Excel pone ${esc(s.origDate)}">fecha corregida</span>` : '',
-      s.origName ? `<span class="chip" title="En el Excel pone ${esc(s.origName)}">nombre unificado</span>` : ''].join(' ');
+      s.origName ? `<span class="chip" title="En el Excel pone ${esc(s.origName)}">nombre unificado</span>` : '',
+      s.web ? webBadge(s.web) + rmWeb(s.web) : ''].join(' ');
     rows += `<tr><td class="num" style="white-space:nowrap">${esc(fmtShort(s.d))}</td>
       <td><button class="linkbtn" data-act="rival" data-name="${esc(s.r)}">${esc(s.r)}</button> <span class="cc">${s.c}</span> ${flags}</td>
       <td class="muted">${s.f}</td><td class="r"><span class="score num">${s.us}-${s.them}</span></td><td class="r">${pill(res(s))}</td></tr>`;
@@ -498,11 +516,13 @@ function renderRivals() {
         <div class="mains">${p.main.length ? p.main.map(([c, n]) => `<div class="main">${champ(c)}<div class="bar"><i style="width:${n / max * 100}%"></i></div><span class="num r muted">${n}</span></div>`).join('') : '<span class="muted" style="font-size:.85rem">Sin campeones apuntados como «más jugados»</span>'}
         <div class="also">También: ${p.more.map(esc).join(', ')}</div></div></div>`).join('')}</div>
       <p class="note">Las cifras son partidas con cada campeón, como en la ficha del Excel.</p>
+      ${scoutWebBlock(t)}
     </section>`;
   }).join('');
 
   return `<div class="head"><div><span class="eyebrow">${rows.length} equipos distintos</span><h1>Rivales</h1></div></div>
     <div class="grid g2">${cards}</div>
+    ${otherScoutPanel()}${champList()}
     <section class="panel"><div class="panel-head"><h2>Contra quién hemos jugado</h2><span class="note">Pulsa un equipo para ver sus series</span></div>
       <div class="scroll"><table><thead><tr><th>Equipo</th><th class="r">Series</th><th class="r">V-E-D</th><th class="r">Mapas</th><th>% mapas</th><th>Último</th></tr></thead><tbody>${table}</tbody></table></div></section>`;
 }
@@ -666,18 +686,14 @@ function renderAvail() {
       team += `<div class="c ${all ? 'g' : yes.length ? 'x' : 'r'}" title="${esc(yes.join(', ') || 'Nadie')}">${yes.length}/${filled.length}</div>`;
     }
   });
-  const each = AVAIL.people.map(([name, grid]) => {
-    let g = head;
-    AVAIL.hours.forEach((h, hi) => { g += `<div class="t">${h}</div>`; for (let di = 0; di < 7; di++) { const v = grid ? grid[hi][di] : null; g += `<div class="c ${v === 'g' ? 'g' : v === 'r' ? 'r' : 'x'}" title="${v === 'g' ? 'Puede' : v === 'r' ? 'No puede' : 'Sin rellenar'}"></div>`; } });
-    return `<section class="panel"><div class="panel-head"><h3>${esc(name)}</h3>${grid ? '' : '<span class="chip warn">Sin rellenar</span>'}</div><div class="avail">${g}</div></section>`;
-  }).join('');
+  const each = AVAIL.people.map(p => availCard(p, head)).join('');
   const missing = AVAIL.people.filter(p => !p[1]).map(p => p[0]);
   return `<div class="head"><div><span class="eyebrow">${esc(AVAIL.week)}</span><h1>Disponibilidad</h1></div>
     <div class="legend"><span><i style="background:var(--win-soft)"></i>Puede</span><span><i style="background:var(--loss-soft)"></i>No puede</span><span><i style="background:var(--surface-2)"></i>Sin rellenar</span></div></div>
     ${missing.length ? `<div class="alert"><b>Faltan por rellenar:</b> ${missing.map(esc).join(' y ')}. El cuadro del equipo cuenta solo a quien ha rellenado.</div>` : ''}
     <section class="panel"><div class="panel-head"><h2>Cuándo podemos todos</h2><span class="note">En verde, las horas en que pueden los ${filled.length} que han rellenado</span></div><div class="avail" style="max-width:640px">${team}</div></section>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))">${each}</div>
-    <p class="note">En el Excel la disponibilidad se marca pintando las celdas de verde o rojo.</p>`;
+    <p class="note">En el Excel la disponibilidad se marca pintando las celdas de verde o rojo. Lo que cambiéis aquí se guarda aparte, en la pestaña «${WEB_TAB}», y manda sobre el color del Excel solo esta semana.</p>`;
 }
 
 /* ---------------- router ---------------- */

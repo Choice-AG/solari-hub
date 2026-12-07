@@ -1,7 +1,6 @@
 /* ---------------- REPLAYS ----------------
-   Lee los .rofl en el navegador (no se suben a ningún sitio) y prepara las filas
-   para pegarlas en la pestaña «Replays» del Excel. */
-const REPLAY_HEADER = ['Partida', 'Fecha', 'Rival', 'Tipo', 'Lado', 'Resultado', 'Duración', 'Equipo', 'Jugador', 'Rol', 'Campeón', 'K', 'M', 'A', 'CS', 'Oro', 'Daño', 'Visión'];
+   Lee los .rofl en el navegador (el archivo no se sube a ningún sitio) y guarda sus datos
+   en la pestaña «Replays» del Excel a través del puente (o los copia para pegarlos a mano). */
 const RIOT_POS = { TOP: 'TOP', JUNGLE: 'JNG', MIDDLE: 'MID', BOTTOM: 'ADC', UTILITY: 'SUP' };
 const ROLE_ORDER = ['TOP', 'JNG', 'MID', 'ADC', 'SUP'];
 const OUR_NAMES = new Set([...PLAYERS.flatMap(p => [p.lkk, p.name]), ...KARKUP.players.map(p => p[0])].filter(Boolean).map(norm));
@@ -55,12 +54,14 @@ const sideOf = (g, mine) => g.players.filter(p => (p.team === g.us) === mine).so
 const wonBy = g => sideOf(g, true)[0]?.win;
 const dec = n => String(n).replace('.', ',');
 const dmy = iso => iso.split('-').reverse().join('/');
-function replayRows(g) {
+// Las 10 filas de una partida: vuestros 5 jugadores y los 5 del rival
+function replayValues(g) {
   return [true, false].flatMap(mine => sideOf(g, mine).map(p => [
-    g.id, dmy(g.date), g.rival, g.type, g.us === '100' ? 'Azul' : 'Rojo', wonBy(g) ? 'Victoria' : 'Derrota', dec(g.min),
+    g.id, dmy(g.date), g.rival, g.type, g.us === '100' ? 'Azul' : 'Rojo', wonBy(g) ? 'Victoria' : 'Derrota', g.min,
     mine ? TEAM : (g.rival || 'Rival'), p.name, p.role, p.champ, p.k, p.d, p.a, p.cs, p.gold, p.dmg, p.vis,
-  ].join('\t'))).join('\n');
+  ]));
 }
+const replayRows = g => replayValues(g).map(r => r.map(v => typeof v === 'number' ? dec(v) : v).join('\t')).join('\n');
 async function copyText(text, btn) {
   try { await navigator.clipboard.writeText(text); btn.textContent = 'Copiado ✓'; }
   catch { btn.textContent = 'No se ha podido copiar'; }
@@ -101,7 +102,9 @@ function renderReplays() {
       </div>
       <h3>${esc(TEAM)}</h3>${scoreTable(sideOf(g, true), true)}
       <h3>${esc(g.rival || 'Rival')}</h3>${scoreTable(sideOf(g, false), false)}
-      <div class="chips"><button class="go-btn" data-act="copyrows" data-i="${i}" data-label="Copiar las 10 filas para el Excel">Copiar las 10 filas para el Excel</button>
+      <div class="chips">${BRIDGE ? `<button class="go-btn" data-act="savereplay" data-i="${i}"${inSheet.has(g.id) ? ' disabled' : ''}>Guardar en el Excel</button>
+        <button class="ghost" data-act="copyrows" data-i="${i}" data-label="Copiar filas">Copiar filas</button>`
+        : `<button class="go-btn" data-act="copyrows" data-i="${i}" data-label="Copiar las 10 filas para el Excel">Copiar las 10 filas para el Excel</button>`}
         <button class="ghost" data-act="rmreplay" data-i="${i}">Quitar</button></div>
     </section>`;
   }).join('');
@@ -125,13 +128,13 @@ function renderReplays() {
     ${state.replayErrors.length ? `<div class="alert"><b>No se han podido leer:</b> ${state.replayErrors.map(esc).join(' · ')}</div>` : ''}
     <datalist id="rival-list">${teams.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     ${cards}
-    ${state.replays.length ? `<section class="panel"><div class="panel-head"><h2>Cómo pasarlo al Excel</h2></div>
+    ${state.replays.length && !BRIDGE ? `<section class="panel"><div class="panel-head"><h2>Cómo pasarlo al Excel</h2></div>
       <p class="note">Abre la pestaña <b>Replays</b> del Excel, pulsa en la primera celda vacía de la columna A y pega (Ctrl+V). Una partida son 10 filas: vuestros 5 jugadores y los 5 del rival. Revisa antes la fecha, el rival y el tipo.</p>
       <p class="note">Si la pestaña aún no existe, créala y pega primero la cabecera: <button class="ghost" data-act="copyhead" data-label="Copiar cabecera">Copiar cabecera</button></p></section>` : ''}
     <section class="panel"><div class="panel-head"><h2>Partidas guardadas en el Excel</h2><span class="note">${games.length} partidas en la pestaña «Replays»</span></div>
-      ${games.length ? `<div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Tipo</th><th></th><th class="r">Min</th><th>Vuestros campeones</th></tr></thead><tbody>
-        ${games.map(g => `<tr><td>${esc(fmtShort(g.date))}</td><td>${esc(g.rival)}</td><td>${esc(g.type)}</td><td>${pill(g.win ? 'W' : 'L')}</td><td class="r num">${g.min ? dec(g.min) : '—'}</td><td>${g.us.map(r => champ(r.champ)).join(' ')}</td></tr>`).join('')}
-      </tbody></table></div>` : '<p class="note">Todavía no hay ninguna. Cuando pegues las primeras, aparecerán aquí en la siguiente actualización.</p>'}
+      ${games.length ? `<div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Tipo</th><th></th><th class="r">Min</th><th>Vuestros campeones</th><th></th></tr></thead><tbody>
+        ${games.map(g => `<tr><td>${esc(fmtShort(g.date))}</td><td>${esc(g.rival)}</td><td>${esc(g.type)}</td><td>${pill(g.win ? 'W' : 'L')}</td><td class="r num">${g.min ? dec(g.min) : '—'}</td><td>${g.us.map(r => champ(r.champ)).join(' ')}</td><td class="r">${BRIDGE ? `<button class="x" data-act="rmsaved" data-id="${esc(g.id)}" title="Quitar del Excel" aria-label="Quitar">×</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>` : `<p class="note">Todavía no hay ninguna. ${BRIDGE ? 'Arrastra una replay y pulsa «Guardar en el Excel».' : 'Cuando pegues las primeras, aparecerán aquí en la siguiente actualización.'}</p>`}
     </section>
     ${perRows.length ? `<section class="panel"><div class="panel-head"><h2>Medias por jugador</h2><span class="note">De las partidas de la pestaña «Replays»</span></div>
       <div class="scroll"><table><thead><tr><th>Jugador</th><th>Rol</th><th class="r">Partidas</th><th class="r">KDA</th><th class="r">CS/min</th><th class="r">Daño/min</th><th class="r">Visión/min</th><th>Más jugados</th></tr></thead><tbody>
@@ -158,5 +161,13 @@ document.addEventListener('click', e => {
     case 'copyhead': copyText(REPLAY_HEADER.join('\t'), t); break;
     case 'rmreplay': state.replays.splice(+t.dataset.i, 1); rerender(); break;
     case 'swapside': g.us = g.us === '100' ? '200' : '100'; rerender(); break;
+    case 'savereplay':
+      if (!g.rival.trim()) { toast('Pon antes el rival', true); break; }
+      save('append', { tab: REPLAY_TAB, rows: replayValues(g) }, `Partida contra ${g.rival} guardada ✓`)
+        .then(ok => { if (ok) { state.replays = state.replays.filter(x => x !== g); rerender(); } });
+      break;
+    case 'rmsaved':
+      if (confirm('¿Quitar esta partida? Se borran sus 10 filas de la pestaña «Replays» del Excel.')) save('remove', { tab: REPLAY_TAB, id: t.dataset.id }, 'Partida quitada ✓');
+      break;
   }
 });

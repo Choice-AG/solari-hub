@@ -38,6 +38,8 @@ jobs:
           SHEET_ID: ${{ secrets.SHEET_ID }}
           GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          BRIDGE_URL: ${{ secrets.BRIDGE_URL }}
+          BRIDGE_TOKEN: ${{ secrets.BRIDGE_TOKEN }}
           # Si la web publicada ya tiene estos datos, no se vuelve a publicar
           LIVE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
 

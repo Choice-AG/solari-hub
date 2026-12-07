@@ -31,6 +31,7 @@ const el = () => ({ innerHTML: '', textContent: '', setAttribute() {}, getAttrib
 globalThis.document = { querySelectorAll: () => [], getElementById: el, addEventListener() {}, querySelector: () => null };
 globalThis.window = { addEventListener() {}, scrollY: 0, scrollTo() {} };
 globalThis.location = { hash: '' };
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {}, removeItem() {} }, configurable: true });
 // startApp define VIEWS dentro; la ejecutamos con un gancho para sacar las vistas
 const hooked = app.replace(/\n}\s*$/, '\nreturn VIEWS;\n}');
 const VIEWS = new Function('D', `${champs}\n${hooked}\nreturn startApp(D);`)(D);

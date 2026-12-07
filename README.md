@@ -2,7 +2,8 @@
 
 Web del equipo con los datos del Excel «Solari eSports»: partidos, rivales, tier de la LKK, campeones, meta, jugadores, soloQ, disponibilidad y replays.
 
-- **El Excel sigue siendo donde se apuntan las cosas.** La web solo lo lee.
+- **El Excel sigue siendo donde se apuntan las cosas.** La web lo lee y no toca ninguna de sus pestañas.
+- **Desde la web también se puede apuntar** (replays, resultados, disponibilidad y scouting). Eso se guarda aparte, en dos pestañas solo para la web: «Replays» y «Desde la web». Si el coach apunta lo mismo en sus pestañas, manda lo suyo.
 - **Se actualiza sola** cada 30 minutos, de 9:00 a 1:00. Si hace falta al momento, se puede lanzar a mano (paso 5).
 - **Está protegida con una contraseña común para el equipo.** Los datos van cifrados dentro de la página. Sin la contraseña no se pueden leer, ni siquiera mirando el código. Cada dispositivo la pide una vez y la recuerda.
 - **El Excel sigue siendo privado.** Solo lo lee una cuenta de servicio de Google con permiso de lector.
@@ -12,6 +13,7 @@ Web del equipo con los datos del Excel «Solari eSports»: partidos, rivales, ti
 ```
 Excel (Google Sheets)
    │  cada 30 min, GitHub Actions lo lee con la cuenta de servicio
+   │  (lo apuntado en la web lo escribe y lo lee al momento el puente: puente/puente.gs)
    ▼
 scripts/parse.mjs   → convierte cada pestaña en datos
 scripts/build.mjs   → los cifra con la contraseña y genera dist/index.html
@@ -54,21 +56,51 @@ La contraseña: mínimo 12 caracteres; mejor 4 palabras al azar, por ejemplo `nu
 
 También se pueden poner a mano en **Settings → Secrets and variables → Actions**.
 
-### 3. Primera publicación
+### 3. Puente para guardar desde la web (opcional)
+
+Sin esto la web funciona igual, pero solo para leer. El puente es un pequeño script de Google (Apps Script) que se ejecuta con tu cuenta y **solo puede escribir en las pestañas «Replays» y «Desde la web»** (las crea si no existen). Nunca toca las demás.
+
+1. Genera la clave del puente. Este comando la guarda como secreto en GitHub y la deja copiada en el portapapeles:
+
+   ```powershell
+   $b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $t = -join ($b | % { $_.ToString('x2') }); gh secret set BRIDGE_TOKEN -R Choice-AG/solari-hub --body $t; Set-Clipboard $t; Remove-Variable t, b
+   ```
+
+2. Entra en <https://script.google.com/> con la cuenta que puede editar el Excel → **Nuevo proyecto**. Llámalo `solari-hub puente`, borra lo que haya y pega el contenido de [puente/puente.gs](puente/puente.gs).
+3. **Configuración del proyecto** (rueda dentada) → **Propiedades del script** → añade:
+   - `TOKEN`: pega la clave (Ctrl+V).
+   - `SHEET_ID`: el identificador del Excel (el mismo que el secreto `SHEET_ID`).
+4. **Implementar → Nueva implementación** → tipo **Aplicación web**. *Ejecutar como*: **Yo**. *Quién tiene acceso*: **Cualquier usuario**. Pulsa **Implementar** y acepta los permisos que pide Google.
+5. Copia la **URL de la aplicación web** (termina en `/exec`) y guárdala:
+
+   ```powershell
+   gh secret set BRIDGE_URL -R Choice-AG/solari-hub
+   ```
+
+6. Lanza **Run workflow**. En la web aparecen los botones para guardar.
+
+«Cualquier usuario» significa que cualquiera puede llamar a esa URL, pero sin la clave del puente no hace nada. La clave va dentro de los datos cifrados de la web: solo la tiene quien sabe la contraseña del equipo. Si cambias la contraseña porque alguien deja el equipo, cambia también la clave (paso 1 y propiedad `TOKEN`).
+
+Si cambias el código del puente: **Implementar → Gestionar implementaciones → editar → Versión: nueva**. Así la URL no cambia.
+
+### 4. Primera publicación
 
 En GitHub: **Actions → Publicar web → Run workflow**. Al terminar, la web está en <https://choice-ag.github.io/solari-hub/>.
 
 Pasa al equipo el enlace y, **por separado**, la contraseña.
 
-## Replays: pasar una partida al Excel
+## Apuntar desde la web
 
-En la web, sección **Replays**:
+Antes de guardar, cada uno elige quién es en **Apuntas como** (se recuerda en ese dispositivo). Todo lo apuntado aparece con la etiqueta **web · nombre** y se puede quitar con **×**.
 
-1. Arrastra las replays (`.rofl`, están en `Documentos\League of Legends\Replays`) o pulsa para elegirlas. Se leen en el navegador: el archivo no se sube a ningún sitio.
-2. Revisa la fecha, el rival y el tipo (se rellenan solos si ese día hay una serie en el Calendario). Si el lado está mal, pulsa **Cambiar de equipo**.
-3. Pulsa **Copiar las 10 filas para el Excel** y pégalas en la primera celda vacía de la columna A de la pestaña **Replays** del Excel.
+| Dónde | Qué se apunta | Cómo se junta con el Excel |
+|---|---|---|
+| **Replays** | Arrastra las replays (`.rofl`, en `Documentos\League of Legends\Replays`), revisa fecha, rival y tipo y pulsa **Guardar en el Excel**. El archivo se lee en el navegador y no se sube. | Van a la pestaña «Replays»: 10 filas por partida (vuestros 5 y los 5 del rival). |
+| **Partidos** e **Inicio** | **Apuntar una serie**, o el marcador de un partido oficial que se quedó sin resultado. | Si el coach apunta esa serie en el Calendario, se muestra la suya y la de la web deja de contar. |
+| **Disponibilidad** | **Cambiar** en la tarjeta de cada uno y pulsar las horas: verde → rojo → vacío. | Solo para la semana que marca el Excel. Manda sobre el color del Excel esa semana. |
+| **Rivales** | Notas, bans y picks por rol en la ficha de cada rival, o de otros rivales sin ficha. | Se suman a lo que hay en la ficha del Excel. |
 
-Cada partida son 10 filas: vuestros 5 jugadores y los 5 del rival. Si la pestaña no existe, créala y pega primero la cabecera (botón **Copiar cabecera**). La web lee esa pestaña en la siguiente actualización y muestra las partidas guardadas y las medias por jugador.
+Lo apuntado se ve al momento en la web de todos (la web lee esas dos pestañas al abrirse). Sin puente, la sección Replays sigue permitiendo **copiar las filas** para pegarlas a mano.
 
 Para ver qué saca de una replay sin abrir la web: `node test/replay.mjs "ruta\a\la\partida.rofl"`.
 
@@ -93,7 +125,7 @@ El script localiza los datos por sus títulos, no por celdas fijas. Se pueden a�
 | Karkup | Bloque `SOLARI ESPORTS` con `G1, G2…` y columnas `Kills, Deaths, Asists, KP%, Min, Cs, Dmg, Oro, Visión` |
 | Soloq | Fila `rol / jugador` (p. ej. `TOP / AZA`), `PRINCIPALES` y `COUNTERS` encima, tabla `Games / Campeón / Resultado …` |
 | Meta Comp | Bloques por tier (`Pick o Ban`, `Picks Muy Fuertes`…), `BLIND PICKS`, `Tier List …` |
-| Replays | Cabecera `Partida / Fecha / Rival / Tipo / Lado / Resultado / Duración / Equipo / Jugador / Rol / Campeón / K / M / A / CS / Oro / Daño / Visión` (la copia la web) |
+| Replays, Desde la web | Las crea y rellena el puente. Cabeceras: `Partida / Fecha / Rival / … / Visión` y `ID / Cuándo / Quién / Tipo / Para / Fecha / Campo / Valor` |
 | Horarios semanales | Bloques por jugador (`Lunes … Domingo`, horas `16:00-17:00`). Se lee el **color** de cada celda: verde puede, rojo no puede, amarillo «no me viene bien» |
 
 Si algo no se puede leer, la publicación sigue con el resto. El aviso aparece en el registro de la Action.
@@ -107,7 +139,7 @@ $env:GOOGLE_SERVICE_ACCOUNT = Get-Content .\clave.json -Raw
 $env:SITE_PASSWORD = 'la-contraseña'
 node scripts/build.mjs --save .cache/excel.json   # lee el Excel y guarda una copia
 node test/check.mjs                                # comprueba que todo se pinta bien
-node scripts/serve.mjs                             # http://localhost:8787
+node scripts/serve.mjs                             # http://localhost:8787 (con un puente de prueba en /puente)
 ```
 
 Con la copia guardada se puede regenerar sin conexión: `node scripts/build.mjs --sheet .cache/excel.json`.
