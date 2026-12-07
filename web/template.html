@@ -614,6 +614,10 @@ dialog.drawer { background: #0f0f0f; border-left: 1px solid rgba(255,255,255,.1)
 .rv-tab.on .eyebrow { color: var(--accent); }
 .rv-tab-name { font-size: 1.2rem; font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; line-height: 1.05; }
 .rv-tab .form { min-height: 22px; align-items: center; }
+.rv-tab.opgg:not(.on) { background: rgba(17,17,17,.6); border-style: dashed; }
+.rv-tab.opgg .rv-tab-name { font-size: 1.05rem; }
+.rv .rv-src { margin: 0 0 14px; }
+.rv-role.alt { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .rv-next { display: inline-block; background: var(--accent); color: var(--on-accent); padding: 1px 7px; border-radius: 4px; font-style: italic; margin-right: 8px; transform: skewX(-10deg); }
 
 .panel.rv { display: grid; gap: 18px; padding: 0 0 22px; overflow: hidden; }
@@ -803,7 +807,7 @@ const ICONS = /*__ICONS__*/{};
 </script>
 <script>
 function startApp(D) {
-const { UPDATED, WARNINGS, SERIES, EVENTS, LKK, SCOUT, CHAMPS, MAPS_PLAYED, BANS, PICKTYPE, PLAYERS, KARKUP, TIER, SOLOQ, META, AVAIL } = D;
+const { UPDATED, WARNINGS, SERIES, EVENTS, LKK, SCOUT, OPGG = [], CHAMPS, MAPS_PLAYED, BANS, PICKTYPE, PLAYERS, KARKUP, TIER, SOLOQ, META, AVAIL } = D;
 const ROLES = { TOP: 'Top', JNG: 'Jungla', MID: 'Mid', ADC: 'ADC', SUP: 'Support' };
 const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const DOW_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -1017,14 +1021,18 @@ function renderRivals() {
   // Primero la ficha del próximo rival; luego, de la más reciente a la más antigua. Solo la primera va abierta.
   const next = EVENTS.filter(e => e.kind === 'match' && parse(e.date) >= TODAY && !played(e)).sort(byDate)[0];
   const isNext = t => next && norm(t.name) === norm(next.rival);
-  const sorted = [...SCOUT].sort((a, b) => isNext(b) - isNext(a) || (b.date || '').localeCompare(a.date || ''));
-  const noCard = next && !SCOUT.some(isNext) ? `<div class="alert"><b>Próximo rival: ${esc(next.rival)}</b> (${esc(fmtShort(next.date))}). Aún no tiene ficha de scouting en el Excel.${BRIDGE ? ` <button class="ghost" data-act="addnote" data-r="${esc(next.rival)}">+ Apunte</button>` : ''}</div>` : '';
+  // Después de las fichas, los equipos que solo tienen op.gg en el Excel (su ficha sale de Riot)
+  const lastVs = t => h2h(t.name).map(s => s.d).sort().pop() || '';
+  const sorted = [...[...SCOUT].sort((a, b) => isNext(b) - isNext(a) || (b.date || '').localeCompare(a.date || '')),
+    ...OPGG.map(t => ({ ...t, riotOnly: true })).sort((a, b) => isNext(b) - isNext(a) || lastVs(b).localeCompare(lastVs(a)) || a.name.localeCompare(b.name))];
+  const nextOpgg = next && !SCOUT.some(isNext) && OPGG.some(isNext);
+  const noCard = next && !SCOUT.some(isNext) ? `<div class="alert"><b>Próximo rival: ${esc(next.rival)}</b> (${esc(fmtShort(next.date))}). Aún no tiene ficha de scouting en el Excel${nextOpgg ? ': abajo, lo que dice su op.gg' : ''}.${BRIDGE ? ` <button class="ghost" data-act="addnote" data-r="${esc(next.rival)}">+ Apunte</button>` : ''}</div>` : '';
   // Arriba, una tarjeta por ficha para elegir; debajo, la ficha elegida en grande (por defecto, la primera)
-  const cur = sorted.find(t => norm(t.name) === state.rival) || sorted[0];
-  const when = t => [t.ctx, t.date ? fmtShort(t.date) : '', t.time].filter(Boolean).map(esc).join(' · ');
+  const cur = sorted.find(t => norm(t.name) === state.rival) || (nextOpgg ? sorted.find(isNext) : sorted[0]);
+  const when = t => t.riotOnly ? `${esc(t.ctx)} · <span class="src riot">op.gg</span>` : [t.ctx, t.date ? fmtShort(t.date) : '', t.time].filter(Boolean).map(esc).join(' · ');
   const picker = sorted.length > 1 ? `<div class="rv-pick" role="tablist" aria-label="Fichas de scouting">${sorted.map(t => {
     const hist = h2h(t.name);
-    return `<button type="button" role="tab" class="rv-tab${t === cur ? ' on' : ''}" aria-selected="${t === cur}" data-act="rvsel" data-n="${esc(norm(t.name))}">
+    return `<button type="button" role="tab" class="rv-tab${t === cur ? ' on' : ''}${t.riotOnly ? ' opgg' : ''}" aria-selected="${t === cur}" data-act="rvsel" data-n="${esc(norm(t.name))}">
       <span class="eyebrow">${isNext(t) ? '<b class="rv-next">Próximo</b>' : ''}${when(t)}</span>
       <b class="rv-tab-name">${esc(t.name)}</b>
       <span class="form">${hist.length ? hist.slice(-5).map(s => pill(res(s))).join('') : '<small class="muted">Sin historial con nosotros</small>'}</span></button>`;
@@ -1038,7 +1046,39 @@ function renderRivals() {
       <small class="num">${r.n ? `${r.n} ranked en 30 días · ${Math.round(r.w / r.n * 100)}% ganadas` : 'Sin ranked en 30 días'}${r.season ? ` · temporada ${r.season[0]}V ${r.season[1]}D` : ''}</small>
       ${r.champs.length ? `<div class="chips">${r.champs.map(([c, n, w]) => `<span class="chip" title="${n} partidas, ${w} ganadas">${mono(c)}${esc(c)} <b>${n}</b></span>`).join('')}</div>` : ''}
     </div>`;
-  const card = !cur ? '' : (() => {
+  const vsOf = hist => { const o = summarize(hist); return hist.length
+      ? `<span class="eyebrow">Contra nosotros</span><b class="rv-rec">${o.W}<i>-</i>${o.D}<i>-</i>${o.L}</b><small>V-E-D · mapas ${o.mw}-${o.ml}</small>
+        <div class="form">${hist.map(s => `<span title="${esc(fmtShort(s.d))}${s.comp ? ', ' + esc(s.comp) : ''}: ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div>`
+      : '<span class="eyebrow">Contra nosotros</span><b class="rv-rec muted">—</b><small>Aún no hemos jugado</small>'; };
+  const riotExtra = r => `${r?.extra.length ? `<div class="rv-extra"><span class="eyebrow">También en su op.gg</span>${r.extra.map(x => `<span><a href="${esc(opggOf(x.id))}" target="_blank" rel="noopener">${esc(x.id)}</a> ${esc(x.rank || 'sin clasificar')}${x.champs.length ? ' · ' + x.champs.slice(0, 3).map(c => esc(c[0])).join(', ') : ''}</span>`).join('')}</div>` : ''}
+      ${r?.missing.length ? `<p class="note rv-extra">Riot no encuentra: ${r.missing.map(esc).join(', ')}. Revisa el enlace de op.gg.</p>` : ''}`;
+  // Ficha de un equipo con solo op.gg: lo que dice Riot de cada cuenta, en la línea en la que más juega
+  const opggCard = t => {
+    const r = t.riot, notes = webNotes(WEB.filter(w => w.type === 'Scouting' && sameTeam(w.para, t.name)));
+    // Una tarjeta por cuenta: primero una por línea (la que más juega en ella), luego el resto, con la línea en la que más juegan
+    const accounts = r ? [...Object.keys(ROLES).map(role => r.lanes[role]).filter(Boolean), ...r.extra] : [];
+    const lanes = accounts.map(p => `<article class="rv-lane">
+        <header><span class="rv-role${r.lanes[p.pos] === p ? '' : ' alt'}">${p.pos ? ROLES[p.pos] : 'Varias'}</span></header>
+        ${riotBlock(p)}
+      </article>`).join('');
+    return `<section class="panel rv${isNext(t) ? ' is-next' : ''}" id="scout-${norm(t.name)}">
+      <div class="rv-hero" data-name="${esc(t.name)}">
+        <div class="rv-id"><span class="eyebrow">${isNext(t) ? '<b class="rv-next">Próximo rival</b>' : ''}${when(t)}</span>
+          <h2 class="rv-name">${esc(t.name)}</h2>
+          <a class="ghost rv-opgg" href="${esc(t.opgg)}" target="_blank" rel="noopener">Ver en op.gg ↗</a></div>
+        <div class="rv-vs">${vsOf(h2h(t.name))}</div>
+      </div>
+      <p class="note rv-src">Sin ficha de scouting en el Excel: esto sale de su enlace de op.gg en la pestaña «${esc(t.ctx)}» (ranked de los últimos 30 días).</p>
+      ${r ? `<div class="rv-stats">
+        <div class="rv-stat"><span class="eyebrow">Elo medio</span><b>${esc(r.elo?.label || '—')}</b>${r.elo ? `<small class="muted">${r.elo.n} cuentas con liga</small>` : ''}</div>
+      </div>
+      <div class="rv-lanes">${lanes}</div>${riotExtra({ extra: [], missing: r.missing })}`
+      : '<p class="note">Aún no hay datos de Riot de este equipo: llegan con la próxima actualización.</p>'}
+      ${notes ? `<div class="web-block"><span class="eyebrow">Apuntes del equipo</span>${notes}</div>` : ''}
+      ${BRIDGE ? `<div class="chips"><button class="ghost" data-act="addnote" data-r="${esc(t.name)}">+ Apunte</button></div>` : ''}
+    </section>`;
+  };
+  const card = !cur ? '' : cur.riotOnly ? opggCard(cur) : (() => {
     const t = cur, ti = SCOUT.indexOf(t), hist = h2h(t.name), o = summarize(hist);
     const max = Math.max(1, ...t.players.flatMap(p => p.main.map(m => m[1])));
     const lanes = t.players.map(p => {
@@ -1051,10 +1091,7 @@ function renderRivals() {
         ${more.length ? `<div class="rv-more"><span class="eyebrow">También</span><div class="chips">${more.map(c => cchip(c)).join('')}</div></div>` : ''}
       </article>`;
     }).join('');
-    const vs = hist.length
-      ? `<span class="eyebrow">Contra nosotros</span><b class="rv-rec">${o.W}<i>-</i>${o.D}<i>-</i>${o.L}</b><small>V-E-D · mapas ${o.mw}-${o.ml}</small>
-        <div class="form">${hist.map(s => `<span title="${esc(fmtShort(s.d))}${s.comp ? ', ' + esc(s.comp) : ''}: ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div>`
-      : '<span class="eyebrow">Contra nosotros</span><b class="rv-rec muted">—</b><small>Aún no hemos jugado</small>';
+    const vs = vsOf(hist);
     return `<section class="panel rv${isNext(t) ? ' is-next' : ''}" id="scout-${norm(t.name)}">
       <div class="rv-hero" data-name="${esc(t.name)}">
         <div class="rv-id"><span class="eyebrow">${isNext(t) ? '<b class="rv-next">Próximo rival</b>' : ''}${when(t)}</span>
@@ -1070,14 +1107,13 @@ function renderRivals() {
         ${t.notes.length ? `<div class="rv-stat wide"><span class="eyebrow">Otros apuntes</span><div class="chips">${t.notes.map(n => cchip(n)).join('')}</div></div>` : ''}
       </div>
       <div class="rv-lanes">${lanes}</div>
-      ${t.riot?.extra.length ? `<div class="rv-extra"><span class="eyebrow">También en su op.gg</span>${t.riot.extra.map(r => `<span><a href="${esc(opggOf(r.id))}" target="_blank" rel="noopener">${esc(r.id)}</a> ${esc(r.rank || 'sin clasificar')}${r.champs.length ? ' · ' + r.champs.slice(0, 3).map(c => esc(c[0])).join(', ') : ''}</span>`).join('')}</div>` : ''}
-      ${t.riot?.missing.length ? `<p class="note rv-extra">Riot no encuentra: ${t.riot.missing.map(esc).join(', ')}. Revisa el enlace de op.gg de la ficha.</p>` : ''}
+      ${riotExtra(t.riot)}
       ${scoutWebBlock(t)}
       ${BRIDGE ? `<div class="chips"><button class="ghost" data-act="edrival" data-i="${ti}">Cambiar fecha, elo o bans</button><button class="ghost" data-act="addnote" data-r="${esc(t.name)}">+ Apunte</button></div>` : ''}
     </section>`;
   })();
 
-  return `<div class="head"><div><span class="eyebrow">${SCOUT.length} fichas de scouting · ${rows.length} equipos contra los que hemos jugado</span><h1>Rivales</h1></div></div>
+  return `<div class="head"><div><span class="eyebrow">${SCOUT.length} fichas de scouting${OPGG.length ? ` · ${OPGG.length} equipos más con op.gg` : ''} · ${rows.length} equipos contra los que hemos jugado</span><h1>Rivales</h1></div></div>
     ${noCard}${picker}${card}
     ${otherScoutPanel()}${champList()}
     <section class="panel"><div class="panel-head"><h2>Contra quién hemos jugado</h2><span class="note">Pulsa un equipo para ver sus series</span></div>

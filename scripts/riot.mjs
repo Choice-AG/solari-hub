@@ -80,7 +80,7 @@ const soloOf = entries => { const e = (entries || []).find(x => x.queueType === 
 const gameOf = (match, p) => ({ t: match.info.gameStartTimestamp, champ: champFromRiot(p.championName), win: !!p.win, k: p.kills, d: p.deaths, a: p.assists,
   cs: (p.totalMinionsKilled || 0) + (p.neutralMinionsKilled || 0), min: Math.round(match.info.gameDuration / 6) / 10, vis: p.visionScore, pos: p.teamPosition || '' });
 // Las ranked de una cuenta desde `since` (las ya leídas salen de la caché; como mucho `maxNew` nuevas)
-async function gamesOf(get, cache, puuid, query, maxNew) {
+async function gamesOf(get, cache, puuid, query, maxNew, watch = null) {
   const ids = await get(`${REGION}/lol/match/v5/matches/by-puuid/${puuid}/ids?queue=${QUEUE}&${query}`) || [];
   const games = [];
   let fresh = 0;
@@ -93,6 +93,7 @@ async function gamesOf(get, cache, puuid, query, maxNew) {
       if (!p) continue;
       m = gameOf(match, p);
       (cache.matches[id] ||= {})[puuid] = m;
+      if (watch) for (const q of match.info.participants) if (q.puuid !== puuid && watch.has(q.puuid)) cache.matches[id][q.puuid] = gameOf(match, q);
     }
     games.push(m);
   }
@@ -149,6 +150,8 @@ export function mergeSoloq(sheet, riot, config) {
 
 /* ---------------- Scouting de rivales ---------------- */
 const SCOUT_DAYS = 30, SCOUT_GAMES = 20, SCOUT_NEW = 10; // ranked del último mes, las 20 últimas, 10 nuevas por cuenta y ejecución
+// Tiempo máximo para partidas nuevas en cada ejecución (la publicación tiene 15 minutos en total). Lo que falte, en la siguiente.
+const SCOUT_BUDGET_MS = 6 * 60e3;
 const POS = { TOP: 'TOP', JUNGLE: 'JNG', MIDDLE: 'MID', BOTTOM: 'ADC', UTILITY: 'SUP' };
 
 // Riot IDs de un enlace de op.gg: multisearch (?summoners=A#1,B#2) o el de un jugador (/summoners/euw/Nombre-TAG)
@@ -181,25 +184,45 @@ function summary(riotId, rank, games) {
 }
 
 // teams: [{ name, ids: ['Nombre#TAG', …] }]
-export async function riotScout({ key, teams, cacheFile, now = new Date(), fetchImpl = fetch, wait = ms => new Promise(r => setTimeout(r, ms)), log = console.log }) {
+export async function riotScout({ key, teams, cacheFile, now = new Date(), fetchImpl = fetch, wait = ms => new Promise(r => setTimeout(r, ms)), log = console.log,
+  budgetMs = SCOUT_BUDGET_MS, clock = () => Date.now() }) {
   const cache = await loadCache(cacheFile);
   const api = client(key, fetchImpl, wait), get = api.get;
   const since = Math.floor((now.getTime() - SCOUT_DAYS * 864e5) / 1000);
+  const t0 = clock();
+  // Primero las cuentas de todos (así, al leer una partida, se apuntan también los demás jugadores vigilados que salen en ella)
+  const puuids = new Map();
+  for (const team of teams) for (const riotId of team.ids) if (!puuids.has(riotId)) puuids.set(riotId, await puuidOf(get, cache, riotId));
+  const watch = new Set([...puuids.values()].filter(Boolean));
   const out = [];
+  let short = 0;
   for (const team of teams) {
     const players = [];
     for (const riotId of team.ids) {
-      const puuid = await puuidOf(get, cache, riotId);
+      const puuid = puuids.get(riotId);
       if (!puuid) { players.push({ id: riotId, missing: true }); continue; }
       const rank = soloOf(await get(`${PLATFORM}/lol/league/v4/entries/by-puuid/${puuid}`));
-      const games = await gamesOf(get, cache, puuid, `startTime=${since}&count=${SCOUT_GAMES}`, SCOUT_NEW);
+      const late = clock() - t0 > budgetMs;
+      if (late) short++;
+      const games = await gamesOf(get, cache, puuid, `startTime=${since}&count=${SCOUT_GAMES}`, late ? 0 : SCOUT_NEW, watch);
       players.push(summary(riotId, rank, games));
     }
     out.push({ name: team.name, players });
   }
   await saveCache(cacheFile, cache, now);
-  log(`Riot (rivales): ${out.map(t => `${t.name} ${t.players.filter(p => !p.missing).length}/${t.players.length}`).join(', ')} cuentas (${api.calls} llamadas).`);
+  log(`Riot (rivales): ${out.map(t => `${t.name} ${t.players.filter(p => !p.missing).length}/${t.players.length}`).join(', ')} cuentas (${api.calls} llamadas).`
+    + (short ? ` Sin tiempo para partidas nuevas de ${short} cuentas: siguen en la próxima.` : ''));
   return out;
+}
+
+// Ficha de un equipo que solo tiene op.gg: cada cuenta en la línea en la que más juega (una por línea; las demás, aparte)
+export function riotOnlyTeam(rt) {
+  const found = rt.players.filter(p => !p.missing);
+  const lanes = {}, extra = [];
+  for (const p of [...found].sort((a, b) => b.n - a.n)) {
+    if (p.pos && !lanes[p.pos]) lanes[p.pos] = p; else extra.push(p);
+  }
+  return { elo: averageRank(found), lanes, extra, missing: rt.players.filter(p => p.missing).map(p => p.id) };
 }
 
 // Elo medio de las cuentas con liga: «Esmeralda II» (Maestro o más, «Maestro+»)

@@ -125,7 +125,7 @@ function latestOf(type) {
 const sameItem = (w, name, iso) => sameTeam(w.para, name) && (toIso(w.date) || '') === (iso || '');
 const rowsFor = (type, name, iso) => WEB.filter(w => w.type === type && sameItem(w, name, iso));
 // Lo escrito en la web, con el nombre que ya usa la página para ese equipo
-const knownTeam = r => [...BASE_SERIES.map(s => s.r), ...SCOUT.map(t => t.name), ...EVENTS.map(e => e.rival)].find(n => n && sameTeam(n, r)) || r;
+const knownTeam = r => [...BASE_SERIES.map(s => s.r), ...SCOUT.map(t => t.name), ...OPGG.map(t => t.name), ...EVENTS.map(e => e.rival)].find(n => n && sameTeam(n, r)) || r;
 
 function applySeries() {
   const flagOf = r => BASE_SERIES.find(s => sameTeam(s.r, r) && s.c)?.c || '';
@@ -318,7 +318,7 @@ function sourceLine(top, sub) {
   const parts = [];
   if (tabs.length) parts.push(`<span class="src excel" title="Lo apunta el coach en el Excel. Se vuelve a leer cada media hora.">Excel</span> ${tabs.map(esc).join(', ')} <span class="muted">· leído ${esc(readTime(new Date(UPDATED)))}</span>`);
   if (top === 'jugadores' && sub === 'soloq' && SOLOQ.source === 'riot') parts.push('<span class="src riot" title="Partidas y ligas de la API de Riot, cada media hora">Riot</span> partidas y liga');
-  if (top === 'rivales' && SCOUT.some(t => t.riot)) parts.push('<span class="src riot" title="Con el enlace de op.gg de cada ficha: liga y ranked del último mes, de la API de Riot, cada media hora">Riot</span> liga y ranked de sus jugadores');
+  if (top === 'rivales' && [...SCOUT, ...OPGG].some(t => t.riot)) parts.push('<span class="src riot" title="Con el enlace de op.gg de cada ficha: liga y ranked del último mes, de la API de Riot, cada media hora">Riot</span> liga y ranked de sus jugadores');
   if (top === 'partidos' && sub === 'replays') parts.push(`<span class="src web">Web</span> pestaña «${REPLAY_TAB}», al momento`);
   const n = WEB.length;
   if (BRIDGE && (EDITABLE[top] || n)) parts.push(`<button class="linkish" data-act="history"><span class="src web">Web</span> ${n ? `${n} cambio${n === 1 ? '' : 's'} hecho${n === 1 ? '' : 's'} aquí` : 'cambios hechos aquí'}</button>`);
@@ -539,7 +539,7 @@ function scoutWebBlock(t) {
   return notes ? `<div class="web-block"><span class="eyebrow">Apuntes del equipo</span>${notes}</div>` : '';
 }
 function otherScoutPanel() {
-  const others = WEB.filter(w => w.type === 'Scouting' && !SCOUT.some(t => sameTeam(t.name, w.para)));
+  const others = WEB.filter(w => w.type === 'Scouting' && ![...SCOUT, ...OPGG].some(t => sameTeam(t.name, w.para)));
   if (!others.length && !BRIDGE) return '';
   const byRival = others.reduce((m, w) => m.set(w.para, [...(m.get(w.para) || []), w]), new Map());
   return `<section class="panel"><div class="panel-head"><h2>Apuntes de otros rivales</h2>${BRIDGE ? '<button class="ghost" data-act="addnote">+ Apunte</button>' : ''}</div>

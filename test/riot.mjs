@@ -3,7 +3,7 @@
 //   node test/riot.mjs --build fixture.json  además genera la web con esos datos (para verla con scripts/serve.mjs)
 import { rm } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { riotSoloq, mergeSoloq, weekStart, weekLabel, champFromRiot, riotScout, attachScout, opggIds, averageRank } from '../scripts/riot.mjs';
+import { riotSoloq, mergeSoloq, weekStart, weekLabel, champFromRiot, riotScout, attachScout, opggIds, averageRank, riotOnlyTeam } from '../scripts/riot.mjs';
 
 const NOW = new Date('2026-12-09T18:00:00Z'); // miércoles
 const ACCOUNTS = { 'Uno#EUW': 'p1', 'Dos#EUW': 'p2', 'Tres#EUW': 'p3' };
@@ -135,6 +135,19 @@ assert.equal(card.players[3].riot.how, 'ign');
 assert.deepEqual(card.riot.extra.map(p => p.id), ['Raro#EUW'], 'el top ya está ocupado: va aparte, no se adivina');
 assert.deepEqual(card.riot.missing, ['NoExiste#EUW']);
 assert.deepEqual(card.riot.elo, { label: 'Diamante III', n: 3 });
+// Equipo con solo op.gg: cada cuenta en la línea en la que más juega; si dos juegan en la misma, la de más ranked
+const solo = riotOnlyTeam(s1[0]);
+assert.equal(solo.lanes.TOP.id, 'TopUno#EUW');
+assert.equal(solo.lanes.JNG.id, 'JgDos#EUW');
+assert.ok(solo.extra.some(p => p.id === 'Raro#EUW'));
+assert.deepEqual(solo.missing, ['NoExiste#EUW']);
+// Sin tiempo: se lee la liga, pero las partidas nuevas quedan para la siguiente ejecución
+calls = [];
+let tick = 0;
+const late = await riotScout({ ...opts, teams: [{ name: 'Tarde', ids: ['TopTarde#EUW'] }], clock: () => (tick += 1e7), log: m => assert.match(m, /siguen en la próxima/) });
+assert.ok(!calls.some(u => /matches\/G\d_/.test(u)), 'sin tiempo no pide partidas nuevas');
+assert.equal(late[0].players[0].rank, 'Diamante III · 50 LP');
+assert.equal(late[0].players[0].n, 0);
 assert.equal(averageRank([{ tier: 'MASTER', lp: 0 }, { tier: 'DIAMOND', div: 'III', lp: 0 }]).label, 'Diamante II');
 assert.equal(averageRank([{ tier: 'GOLD', div: 'IV', lp: 0 }, { tier: 'PLATINUM', div: 'IV', lp: 0 }]).label, 'Oro II');
 console.log('Riot: todo ok');

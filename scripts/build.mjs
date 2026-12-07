@@ -16,7 +16,7 @@ import { dirname, resolve } from 'node:path';
 import { fetchSheet } from './sheets.mjs';
 import { parseSheet } from './parse.mjs';
 import { CHAMPIONS, normKey } from './champions.mjs';
-import { riotSoloq, mergeSoloq, riotScout, attachScout } from './riot.mjs';
+import { riotSoloq, mergeSoloq, riotScout, attachScout, riotOnlyTeam } from './riot.mjs';
 
 const root = new URL('..', import.meta.url);
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
@@ -42,11 +42,14 @@ if (process.env.RIOT_API_KEY && process.env.RIOT_IDS) {
     data.SOLOQ = mergeSoloq(data.SOLOQ, riot, config);
   } catch (e) { data.WARNINGS.push(`SoloQ de Riot: ${e.message}. Se usa la pestaña «Soloq».`); }
 } else console.log('Sin Riot (RIOT_API_KEY y RIOT_IDS): SoloQ sale de la pestaña «Soloq».');
-// Scouting desde Riot (opcional): con el enlace de op.gg de cada ficha, la liga y las ranked del último mes de sus jugadores
-const scoutTeams = data.SCOUT.filter(t => t.riotIds.length).map(t => ({ name: t.name, ids: t.riotIds }));
+// Scouting desde Riot (opcional): con el enlace de op.gg de cada ficha, la liga y las ranked del último mes de sus jugadores.
+// Primero las fichas; después, los equipos que solo tienen op.gg en el Excel (pestaña LKK).
+const scoutTeams = [...data.SCOUT, ...data.OPGG].filter(t => t.riotIds.length).map(t => ({ name: t.name, ids: t.riotIds }));
 if (process.env.RIOT_API_KEY && scoutTeams.length) {
   try {
-    attachScout(data.SCOUT, await riotScout({ key: process.env.RIOT_API_KEY, teams: scoutTeams, cacheFile: new URL('.cache/riot.json', root) }));
+    const riot = await riotScout({ key: process.env.RIOT_API_KEY, teams: scoutTeams, cacheFile: new URL('.cache/riot.json', root) });
+    attachScout(data.SCOUT, riot);
+    data.OPGG.forEach(o => { const rt = riot.find(x => x.name === o.name); if (rt) o.riot = riotOnlyTeam(rt); });
   } catch (e) { data.WARNINGS.push(`Scouting de Riot: ${e.message}. Las fichas salen solo del Excel.`); }
 }
 // Puente para guardar desde la web (opcional). Va dentro de los datos cifrados: solo lo ve quien tiene la contraseña.

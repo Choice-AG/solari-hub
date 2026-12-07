@@ -55,4 +55,12 @@ const webRows = [['ID', 'Cuándo', 'Quién', 'Tipo', 'Para', 'Fecha', 'Campo', '
   ['t3', '07/12/2026 10:02', 'Prueba', 'Serie', s0.r, dmy(s0.d), 'Tipo', 'Torneo <b>raro</b>'],
   ['t4', '07/12/2026 10:03', 'Prueba', 'Serie', s0.r, dmy(s0.d), 'Formato', 'bo 5']];
 run({ ...D, SHEET_WEB: { ...D.SHEET_WEB, 'Desde la web': webRows } }, 'con cambios web · ');
+// Fichas de equipos con solo op.gg (sin fichas del Excel, la primera que se abre es una de esas), con y sin datos de Riot
+if (D.OPGG?.length) {
+  const only = { ...D, SCOUT: [] };
+  const out = new Function('D', `${champs}\n${hooked}\nreturn startApp(D);`)(only).rivales();
+  if (!out.includes('Sin ficha de scouting en el Excel')) { console.error('ERROR: no sale la ficha de op.gg'); bad++; }
+  run(only, 'solo op.gg · ');
+  run({ ...only, OPGG: D.OPGG.map(o => ({ ...o, riot: undefined })) }, 'op.gg sin Riot · ');
+}
 process.exit(bad ? 1 : 0);

@@ -10,6 +10,7 @@ export const TABS = [
 ];
 const COLOR_TABS = { 'Horarios semanales': 'A1:L80' };
 const LINK_TABS = ['Rival ACE', 'Rival LKK', 'Scrims'];
+const GRID_LINK_TABS = { LKK: 'A1:Z40' };
 
 const b64url = x => Buffer.from(x).toString('base64url');
 
@@ -66,18 +67,28 @@ export async function fetchSheet(spreadsheetId, credsJson) {
   }
 
   // Enlace de op.gg de cada ficha de rival (la celda «Opgg» dice «Link»; el enlace va debajo): lleva los Riot ID de sus jugadores
-  const links = {};
-  const linkTabs = LINK_TABS.filter(t => present.includes(t));
+  // En «LKK», un enlace de op.gg por equipo junto a su nombre: ahí se guardan todos, con su celda.
+  const links = {}, linkGrids = {};
+  const linkTabs = [...LINK_TABS, ...Object.keys(GRID_LINK_TABS)].filter(t => present.includes(t));
   if (linkTabs.length) {
     try {
-      const lq = new URLSearchParams({ fields: 'sheets(properties.title,data(rowData(values(hyperlink))))' });
-      linkTabs.forEach(t => lq.append('ranges', `'${t}'!A1:H8`));
+      const lq = new URLSearchParams({ fields: 'sheets(properties.title,data(startRow,startColumn,rowData(values(hyperlink))))' });
+      linkTabs.forEach(t => lq.append('ranges', `'${t}'!${GRID_LINK_TABS[t] || 'A1:H8'}`));
       for (const s of (await api(`?${lq}`)).sheets || []) {
+        const title = s.properties.title;
+        if (GRID_LINK_TABS[title]) {
+          const grid = [];
+          for (const d of s.data || []) (d.rowData || []).forEach((r, i) => (r.values || []).forEach((v, j) => {
+            if (v.hyperlink) (grid[(d.startRow || 0) + i] ||= [])[(d.startColumn || 0) + j] = v.hyperlink;
+          }));
+          linkGrids[title] = grid;
+          continue;
+        }
         const urls = (s.data || []).flatMap(d => (d.rowData || []).flatMap(r => (r.values || []).map(v => v.hyperlink))).filter(Boolean);
         const opgg = urls.find(u => /op\.gg/i.test(u));
-        if (opgg) links[s.properties.title] = opgg;
+        if (opgg) links[title] = opgg;
       }
     } catch (e) { console.warn('Aviso: no he podido leer los enlaces de op.gg (' + e.message + ')'); }
   }
-  return { fetchedAt: new Date().toISOString(), tabs, colors, links };
+  return { fetchedAt: new Date().toISOString(), tabs, colors, links, linkGrids };
 }

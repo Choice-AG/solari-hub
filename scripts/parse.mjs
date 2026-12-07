@@ -199,6 +199,20 @@ export function makeParser(config, fetchedAt) {
     };
   }
 
+  // ---------- Enlaces de op.gg de cada equipo (pestaña LKK: «opgg» con el enlace y, a su derecha, el equipo) ----------
+  function teamLinks(g, grid, ctx) {
+    const out = [];
+    (grid || []).forEach((row, r) => (row || []).forEach((url, c) => {
+      const ids = url ? opggIds(url) : [];
+      if (!ids.length) return;
+      const raw = [1, 2].map(k => at(g, r, c + k)).find(Boolean);
+      if (!raw || sameTeam(raw, config.team)) return;
+      const t = team(raw);
+      if (!out.some(x => x.name === t.name)) out.push({ name: t.name, ctx, opgg: url, riotIds: ids });
+    }));
+    return out;
+  }
+
   // ---------- Datos Scrims / Datos Ligas ----------
   function champStats(g) {
     const h = find(g, (v, r, c) => key(v) === 'campeon' && /posic/.test(key(at(g, r, c + 1))));
@@ -461,7 +475,7 @@ export function makeParser(config, fetchedAt) {
     return { week: wm ? `Semana del ${wm[1]} al ${wm[2]}` : '', hours: hours || [], people };
   }
 
-  return { series, events, lkk, scout, champStats, matchups, tier, karkup, soloq, meta, avail };
+  return { series, events, lkk, scout, teamLinks, champStats, matchups, tier, karkup, soloq, meta, avail };
 }
 
 // Junta todo. `sheet` = { fetchedAt, tabs: { nombre: filas[][] }, colors: { 'Horarios semanales': hex[][] } }
@@ -481,6 +495,9 @@ export function parseSheet(sheet, config) {
   const LKK = safe('LKK', () => P.lkk(tab('LKK')), {});
   const SCOUT = [['Rival ACE', 'ACE'], ['Rival LKK', 'LKK'], ['Scrims', 'Scrim']]
     .map(([t, ctx]) => safe(t, () => P.scout(tab(t), ctx, EVENTS, sheet.links?.[t]), null)).filter(Boolean);
+  // Equipos con op.gg en el Excel pero sin ficha de scouting: su ficha sale solo de Riot
+  const OPGG = safe('LKK (op.gg)', () => P.teamLinks(tab('LKK'), sheet.linkGrids?.LKK, 'LKK'), [])
+    .filter(o => !SCOUT.some(t => sameTeam(t.name, o.name)));
   const scr = safe('Datos Scrims', () => P.champStats(tab('Datos Scrims')), { list: [], maps: 0, bans: [] });
   const lig = safe('Datos Ligas', () => P.champStats(tab('Datos Ligas')), { list: [], maps: 0, bans: [] });
   const mu = safe('Matchups', () => P.matchups(tab('Matchups')), { pick: {}, players: config.players });
@@ -493,7 +510,7 @@ export function parseSheet(sheet, config) {
   // Un solo nombre por equipo aunque en cada pestaña se escriba de una forma («R. Wolvs» en el Calendario,
   // «Red Wolves» en la ficha): así cuadran el historial, el próximo rival y su ficha
   const allNames = [...SERIES.map(s => s.r), ...EVENTS.map(e => e.rival), ...SCOUT.map(t => t.name), ...SCOUT.flatMap(t => t.results.map(r => r[2])),
-    ...Object.values(LKK).flat().map(r => r[0]), ...TIER.map(r => r[0])];
+    ...Object.values(LKK).flat().map(r => r[0]), ...TIER.map(r => r[0]), ...OPGG.map(o => o.name)];
   const rename = canonicalTeams(allNames, [config.team]);
   const to = n => rename.get(n) || n;
   SERIES.forEach(s => { if (rename.has(s.r)) { s.origName ||= s.r; s.r = to(s.r); } });
@@ -501,6 +518,7 @@ export function parseSheet(sheet, config) {
   SCOUT.forEach(t => { t.name = to(t.name); t.results.forEach(r => { r[2] = to(r[2]); }); });
   Object.values(LKK).forEach(g => g.forEach(r => { r[0] = to(r[0]); }));
   TIER.forEach(r => { r[0] = to(r[0]); });
+  OPGG.forEach(o => { o.name = to(o.name); });
   const TEAM_NAMES = [...rename].map(([from, name]) => [from, name]);
 
   // Pestañas de la web: van tal cual y las interpreta la página (así puede refrescarlas sin esperar a la próxima publicación)
@@ -508,7 +526,7 @@ export function parseSheet(sheet, config) {
 
   return {
     UPDATED: sheet.fetchedAt, SHEET_WEB, WARNINGS: warnings, TEAM_NAMES,
-    SERIES, EVENTS, LKK, SCOUT,
+    SERIES, EVENTS, LKK, SCOUT, OPGG,
     CHAMPS: { scrims: scr.list, liga: lig.list }, MAPS_PLAYED: { scrims: scr.maps, liga: lig.maps },
     BANS: { scrims: scr.bans, liga: lig.bans },
     PICKTYPE: mu.pick, PLAYERS: mu.players, KARKUP, TIER, SOLOQ, META, AVAIL,
