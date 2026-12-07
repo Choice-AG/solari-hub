@@ -712,3 +712,6 @@ async function checkPublishing() {
 checkPublishing();
 // Al volver a la pestaña, si hace rato de la última consulta (GitHub deja unas 60 por hora sin cuenta)
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (checkPublishing.at || 0) > 10 * 60e3) checkPublishing(); });
+
+// En el móvil no hay ratón: al tocar una celda con detalle (por ejemplo, un mapa de la LKK), el detalle sale abajo
+document.addEventListener('click', e => { const td = e.target.closest?.('td[title]'); if (td && window.matchMedia?.('(hover: none)').matches) toast(td.title); });

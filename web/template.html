@@ -629,6 +629,29 @@ dialog.drawer { background: #0f0f0f; border-left: 1px solid rgba(255,255,255,.1)
 .rv-tab .form { min-height: 22px; align-items: center; }
 .rv-tab.opgg:not(.on) { background: rgba(17,17,17,.6); border-style: dashed; }
 .rv-tab.opgg .rv-tab-name { font-size: 1.05rem; }
+td.num { white-space: nowrap; }
+.cal-list { display: none; }
+@media (max-width: 560px) {
+  .wrbar { min-width: 0; } .wrbar .bar { display: none; } .wrbar span { width: auto; }
+  .scroll th, .scroll td { padding-inline: 6px; }
+  .cal .day { min-height: 44px; }
+  .cal .ev { font-size: 0; height: 5px; padding: 0; border-radius: 3px; background: rgba(255,255,255,.4); }
+  .cal .ev.W { background: var(--win); } .cal .ev.L { background: var(--loss); } .cal .ev.D { background: var(--draw); }
+  .cal .ev.match { background: var(--accent); } .cal .ev.off { background: var(--loss); }
+  .cal-list { display: grid; gap: 8px; list-style: none; margin: 4px 0 0; padding: 0; }
+  .cal-list li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; align-items: start; font-size: .86rem; }
+  .cal-list .when { color: var(--muted); font-weight: 600; padding-top: 4px; }
+  .cal-list li.today .when { color: var(--accent); }
+  .cal-list .evs { display: grid; gap: 4px; }
+  .cal-list .ev { display: block; width: 100%; text-align: left; border: 0; font: inherit; border-radius: 6px; padding: 4px 8px; background: rgba(255,255,255,.06); color: var(--fg); }
+  .cal-list .ev.match { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .cal-list .ev.off { color: var(--loss); background: var(--loss-soft); }
+  .cal-list .ev.W { color: var(--win); } .cal-list .ev.L { color: var(--loss); } .cal-list .ev.D { color: var(--draw); }
+  .scroll th:first-child, .scroll td:first-child { position: sticky; left: 0; z-index: 1; background: #111; }
+  .scroll tr.us td:first-child { background: linear-gradient(var(--accent-soft), var(--accent-soft)), #111; }
+  .av-best li { grid-template-columns: minmax(0, 1fr) auto; }
+  .av-best .note { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
+}
 @media (min-width: 721px) { .rv-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); overflow: visible; } }
 .rv .rv-src { margin: 0 0 14px; }
 .rv-role.alt { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
@@ -954,6 +977,7 @@ function renderCalendar(y, m) {
   const lead = (first.getDay() + 6) % 7;
   let cells = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(d => `<div class="dow">${d}</div>`).join('');
   for (let i = 0; i < lead; i++) cells += '<div class="day empty"></div>';
+  const agenda = [];
   for (let d = 1; d <= days; d++) {
     const iso = isoOf(new Date(y, m, d));
     const evs = [];
@@ -967,8 +991,9 @@ function renderCalendar(y, m) {
       evs.push(`<${tag} class="ev ${e.kind === 'match' ? 'match' : e.kind === 'off' ? 'off' : ''}${mark(e)}"${BRIDGE ? ` data-act="edev" data-i="${i}"` : ''} title="${esc(label)}">${esc(label)}</${tag}>`);
     });
     cells += `<div class="day ${iso === isoOf(TODAY) ? 'today' : ''}"><span class="n">${d}</span>${evs.join('')}</div>`;
+    if (evs.length) agenda.push(`<li class="${iso === isoOf(TODAY) ? 'today' : ''}"><span class="when">${DOW[new Date(y, m, d).getDay()]} ${d}</span><div class="evs">${evs.join('')}</div></li>`);
   }
-  return `<div class="cal">${cells}</div>`;
+  return `<div class="cal">${cells}</div>${agenda.length ? `<ol class="cal-list">${agenda.join('')}</ol>` : ''}`;
 }
 
 /* ---------------- PARTIDOS ---------------- */
@@ -1151,7 +1176,7 @@ function renderChamps() {
   const th = (key, label, cls = '') => `<th class="${cls}"><button data-act="sort" data-v="${key}" ${state.sort === key ? `aria-sort="${dir < 0 ? 'descending' : 'ascending'}"` : ''}>${label}</button></th>`;
   const total0 = rows.length;
   if (!state.picksAll) rows = rows.slice(0, 15);
-  const body = rows.map(x => `<tr><td>${champ(x.n)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.g}</td><td class="r hide-sm">${x.w}</td><td class="r hide-sm">${x.l}</td><td>${wrCell(x.w, x.g)}</td></tr>`).join('');
+  const body = rows.map(x => `<tr><td>${champ(x.n)}</td><td class="role hide-sm">${ROLES[x.r]}</td><td class="r">${x.g}</td><td class="r hide-sm">${x.w}</td><td class="r hide-sm">${x.l}</td><td>${wrCell(x.w, x.g)}</td></tr>`).join('');
 
   const bans = BANS[src], total = MAPS_PLAYED[src];
   const shown = state.bansAll ? bans : bans.slice(0, 12);
@@ -1161,20 +1186,20 @@ function renderChamps() {
   const ptRows = ptRoles.flatMap(r => PICKTYPE[r].map(([n, bg, bw, cg, cw]) => ({ n, r, bg, bw, cg, cw }))).sort((a, b) => (b.bg + b.cg) - (a.bg + a.cg));
   const ptCell = (w, g) => g ? `<span class="${rateClass(w, g)}">${pct(w, g)}%</span> <span class="muted">de ${g}</span>` : '<span class="muted">—</span>';
   const ptTotal = ptRows.length;
-  const ptBody = (state.ptAll ? ptRows : ptRows.slice(0, 15)).map(x => `<tr><td>${champ(x.n)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.bg + x.cg}</td><td class="r">${ptCell(x.bw, x.bg)}</td><td class="r">${ptCell(x.cw, x.cg)}</td></tr>`).join('');
+  const ptBody = (state.ptAll ? ptRows : ptRows.slice(0, 15)).map(x => `<tr><td>${champ(x.n)}</td><td class="role hide-sm">${ROLES[x.r]}</td><td class="r hide-sm">${x.bg + x.cg}</td><td class="r">${ptCell(x.bw, x.bg)}</td><td class="r">${ptCell(x.cw, x.cg)}</td></tr>`).join('');
 
   return `<div class="head"><h1>Campeones</h1></div>${tabs}
     <div class="controls"><div class="seg" role="group" aria-label="Origen">${seg}</div><div class="seg" role="group" aria-label="Rol">${roles}</div></div>
     <div class="grid g2">
       <section class="panel"><div class="panel-head"><h2>Nuestros picks</h2><span class="note">${total0} campeones · pulsa una columna para ordenar</span></div>
-        <div class="scroll"><table><thead><tr>${th('n', 'Campeón')}${th('r', 'Rol')}${th('g', 'Jugadas', 'r')}${th('w', 'V', 'r hide-sm')}${th('l', 'D', 'r hide-sm')}${th('wr', 'Victorias')}</tr></thead><tbody>${body || '<tr><td colspan="6" class="muted">Sin partidas en este rol.</td></tr>'}</tbody></table></div>
+        <div class="scroll"><table><thead><tr>${th('n', 'Campeón')}${th('r', 'Rol', 'hide-sm')}${th('g', 'Jugadas', 'r')}${th('w', 'V', 'r hide-sm')}${th('l', 'D', 'r hide-sm')}${th('wr', 'Victorias')}</tr></thead><tbody>${body || '<tr><td colspan="6" class="muted">Sin partidas en este rol.</td></tr>'}</tbody></table></div>
         ${total0 > 15 ? `<button class="ghost" data-act="picks" style="justify-self:start">${state.picksAll ? 'Ver solo los 15 primeros' : `Ver los ${total0}`}</button>` : ''}</section>
       <section class="panel"><div class="panel-head"><h2>Bans que nos hacen</h2><span class="note">Veces y % de los ${total} mapas</span></div>
         <div class="bans">${banHtml}</div>
         ${bans.length > 12 ? `<button class="ghost" data-act="bans">${state.bansAll ? 'Ver solo los 12 primeros' : `Ver los ${bans.length}`}</button>` : ''}</section>
     </div>
     <section class="panel"><div class="panel-head"><h2>Blind pick o counter pick</h2><span class="note">Competición y scrims juntos · <span class="cell-good">70% o más</span> · <span class="cell-bad">40% o menos</span> · en gris, menos de 3 partidas</span></div>
-      <div class="scroll"><table><thead><tr><th>Campeón</th><th>Rol</th><th class="r">Jugadas</th><th class="r">En blind</th><th class="r">En counter</th></tr></thead><tbody>${ptBody}</tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Campeón</th><th class="hide-sm">Rol</th><th class="r hide-sm">Jugadas</th><th class="r">En blind</th><th class="r">En counter</th></tr></thead><tbody>${ptBody}</tbody></table></div>
       ${ptTotal > 15 ? `<button class="ghost" data-act="ptall" style="justify-self:start">${state.ptAll ? "Ver solo los 15 más jugados" : `Ver los ${ptTotal}`}</button>` : ""}</section>`;
 }
 
@@ -1215,11 +1240,11 @@ function karkupPanel() {
   const rowsK = KARKUP.players.map(([name, role, games]) => {
     const s = games.filter(Boolean).reduce((o, g) => { o.k += g[0]; o.d += g[1]; o.a += g[2]; o.min += g[4]; o.dmg += g[6]; o.vis += g[8]; return o; }, { k: 0, d: 0, a: 0, min: 0, dmg: 0, vis: 0 });
     const kda = s.d ? (s.k + s.a) / s.d : s.k + s.a;
-    return `<tr><td><b>${esc(name)}</b></td><td class="role">${ROLES[role]}</td>${games.map(g => g ? `<td class="r" title="KP ${g[3]}% · ${g[5]} CS · ${g[6]} de daño · visión ${g[8]}">${g[0]}/${g[1]}/${g[2]}</td>` : '<td class="r muted">—</td>').join('')}
+    return `<tr><td><b>${esc(name)}</b></td><td class="role hide-sm">${ROLES[role]}</td>${games.map(g => g ? `<td class="r" title="KP ${g[3]}% · ${g[5]} CS · ${g[6]} de daño · visión ${g[8]}">${g[0]}/${g[1]}/${g[2]}</td>` : '<td class="r muted">—</td>').join('')}
       <td class="r"><b>${kda.toFixed(2)}</b></td><td class="r">${Math.round(s.dmg / s.min)}</td><td class="r">${(s.vis / s.min).toFixed(2)}</td></tr>`;
   }).join('');
-  return `<section class="panel"><div class="panel-head"><h2>LKK mapa a mapa</h2><span class="note">K/M/A de cada mapa · pasa el ratón por encima para ver KP, CS y daño</span></div>
-      <div class="scroll"><table><thead><tr><th>Jugador</th><th>Rol</th>${cols}<th class="r">KDA</th><th class="r">Daño/min</th><th class="r">Visión/min</th></tr></thead><tbody>${rowsK}</tbody></table></div></section>`;
+  return `<section class="panel"><div class="panel-head"><h2>LKK mapa a mapa</h2><span class="note">K/M/A de cada mapa · toca un mapa (o pasa el ratón) para ver KP, CS y daño</span></div>
+      <div class="scroll"><table><thead><tr><th>Jugador</th><th class="hide-sm">Rol</th>${cols}<th class="r">KDA</th><th class="r">Daño/min</th><th class="r">Visión/min</th></tr></thead><tbody>${rowsK}</tbody></table></div></section>`;
 }
 
 /* ---------------- TIER LKK ---------------- */
@@ -1233,7 +1258,7 @@ function renderTier() {
   rows.sort((a, b) => (typeof a[key] === 'string' ? a[key].localeCompare(b[key]) : a[key] - b[key]) * dir);
   const th = ([k, l, c = '']) => `<th class="${c}"><button data-act="tsort" data-v="${k}" ${state.tSort === k ? `aria-sort="${dir < 0 ? 'descending' : 'ascending'}"` : ''}>${l}</button></th>`;
   const body = rows.map((x, i) => `<tr class="${x.team === TEAM ? 'us' : ''}"><td style="white-space:nowrap"><span class="muted num" style="display:inline-block; width:24px">${i + 1}</span>${esc(x.p)}</td><td style="white-space:nowrap">${esc(x.team)}</td><td class="role hide-sm">${ROLES[x.r]}</td><td class="r hide-sm">${x.m}</td>
-    <td class="r" style="white-space:nowrap"><b>${x.kda.toFixed(2)}</b> <span class="muted">${fmt1(x.k)}/${fmt1(x.d)}/${fmt1(x.a)}</span></td><td class="r">${Math.round(x.kp)}%</td><td class="r hide-sm">${x.cs.toFixed(2)}</td><td class="r">${Math.round(x.dmg)}</td><td class="r hide-sm">${Math.round(x.gold)}</td><td class="r hide-sm">${x.vis.toFixed(2)}</td></tr>`).join('');
+    <td class="r" style="white-space:nowrap"><b>${x.kda.toFixed(2)}</b> <span class="muted hide-sm">${fmt1(x.k)}/${fmt1(x.d)}/${fmt1(x.a)}</span></td><td class="r">${Math.round(x.kp)}%</td><td class="r hide-sm">${x.cs.toFixed(2)}</td><td class="r">${Math.round(x.dmg)}</td><td class="r hide-sm">${Math.round(x.gold)}</td><td class="r hide-sm">${x.vis.toFixed(2)}</td></tr>`).join('');
 
   const rankIn = (x, k) => { const same = all.filter(t => t.r === x.r); return `${1 + same.filter(t => t[k] > x[k]).length}.º de ${same.length}`; };
   const tiles = PLAYERS.map(p => all.find(t => norm(t.p) === norm(p.lkk || p.name))).filter(Boolean).map(x => `<div class="tile"><span class="eyebrow">${ROLES[x.r]}</span><b style="font-family:var(--font-display); font-size:1.1rem">${esc(x.p)}</b>
@@ -1277,8 +1302,8 @@ function renderSoloq() {
     const hasVis = p.games.some(g => g[8] != null);
     const riot = SOLOQ.source === 'riot';
     const opgg = (p.accounts || []).map(a => { const [n, t] = a.split('#'); return `<a class="chip" href="https://www.op.gg/lol/summoners/euw/${encodeURIComponent(n)}-${encodeURIComponent(t)}" target="_blank" rel="noopener noreferrer" title="${esc(a)}">op.gg ↗</a>`; }).join(' ');
-    const rows = p.games.map((g, i) => [i, g]).reverse().map(([i, g]) => `<tr><td class="muted">${i + 1}</td><td>${champ(g[0])}${g[7] ? ` <span class="chip">${esc(g[7])}</span>` : ''}</td><td>${pill(g[1])}</td>
-      <td class="r">${g.length > 2 ? `${g[2]}/${g[3]}/${g[4]}` : '<span class="muted">—</span>'}</td><td class="r">${g[5] != null && g[6] ? (g[5] / g[6]).toFixed(1) : '<span class="muted">—</span>'}</td>${hasVis ? `<td class="r">${g[8] ?? '—'}</td>` : ''}</tr>`).join('');
+    const rows = p.games.map((g, i) => [i, g]).reverse().map(([i, g]) => `<tr><td class="muted hide-sm">${i + 1}</td><td>${champ(g[0])}${g[7] ? ` <span class="chip">${esc(g[7])}</span>` : ''}</td><td>${pill(g[1])}</td>
+      <td class="r">${g.length > 2 ? `${g[2]}/${g[3]}/${g[4]}` : '<span class="muted">—</span>'}</td><td class="r">${g[5] != null && g[6] ? (g[5] / g[6]).toFixed(1) : '<span class="muted">—</span>'}</td>${hasVis ? `<td class="r hide-sm">${g[8] ?? '—'}</td>` : ''}</tr>`).join('');
     return `<section class="panel sq"><div class="pcard-head"><div class="badge">${p.role}</div><div style="display:grid; gap:2px"><h2>${esc(p.name)} ${editBadge(p.edits)}</h2><span class="note">${ROLES[p.role]}${p.rank ? ` · <b style="color:var(--fg)">${esc(p.rank)}</b>` : ''}${p.season ? ` · ${p.season[0]}V ${p.season[1]}D en la temporada` : ''}</span></div><div class="chips">${opgg}${pencil('edsoloq', `data-i="${pi}"`, 'Cambiar campeones asignados y nota')}</div></div>
       ${riot && !p.linked ? '<span class="chip warn" style="justify-self:start">Sin cuenta de Riot enlazada</span>' : ''}
       ${SOLOQ.target ? `<div class="goal"><div class="panel-head"><span class="eyebrow">Objetivo</span><span class="num note"><b style="color:var(--fg)">${n}</b> de ${SOLOQ.target} partidas</span></div><div class="bar"><i style="width:${Math.min(100, n / SOLOQ.target * 100)}%"></i></div></div>` : ''}
@@ -1287,7 +1312,7 @@ function renderSoloq() {
         <div style="display:grid; gap:6px"><span class="eyebrow">Counters</span><div class="chips">${p.counters.map(c => cchip(c)).join('')}</div></div>` : '<span class="note">Sin campeones asignados.</span>'}
       ${off.length ? `<div class="note">Fuera de lo asignado: ${off.map(esc).join(', ')}</div>` : ''}
       ${p.note ? `<blockquote class="quote">${esc(p.note)}</blockquote>` : ''}
-      ${n ? `<details class="add"${n <= 6 ? ' open' : ''}><summary>Partidas (${n}, la última arriba)</summary><div class="scroll"><table><thead><tr><th>#</th><th>Campeón</th><th></th><th class="r">K/M/A</th><th class="r">CS/min</th>${hasVis ? '<th class="r">Visión</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></details>` : ''}
+      ${n ? `<details class="add"${n <= 6 ? ' open' : ''}><summary>Partidas (${n}, la última arriba)</summary><div class="scroll"><table><thead><tr><th class="hide-sm">#</th><th>Campeón</th><th></th><th class="r">K/M/A</th><th class="r">CS/min</th>${hasVis ? '<th class="r hide-sm">Visión</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></details>` : ''}
     </section>`;
   }).join('');
   const tot = SOLOQ.players.reduce((n, p) => n + p.games.length, 0);
