@@ -104,6 +104,8 @@ Las ejecuciones programadas de GitHub no llegan a lanzarse, así que es el puent
 
 No hace falta una implementación nueva. Si el token caduca o falla, Google te avisa por correo. Para quitarla, ejecuta `pararPublicacion`.
 
+La web mira en GitHub cuándo salió bien la última publicación: si la última falla, o si en horario de publicación pasa más de hora y cuarto sin ninguna, lo avisa arriba en rojo. Abajo dice cuándo cambiaron los datos por última vez y cuándo se comprobaron.
+
 ### 4. SoloQ desde Riot (opcional)
 
 Sin esto, **Jugadores → SoloQ** sale de la pestaña «Soloq» del Excel, rellenada a mano. Con esto, las partidas de la semana y la liga de cada uno salen solas de la API de Riot cada media hora.

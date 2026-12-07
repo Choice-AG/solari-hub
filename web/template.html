@@ -558,6 +558,9 @@ textarea.search, .ed-field .search { border-radius: 10px; }
 .next .vs small { color: var(--accent); font-style: normal; text-transform: none; }
 .next .count b { color: var(--accent); font-size: clamp(2rem, 4.4vw, 3rem); font-style: italic; letter-spacing: -.02em; }
 .alert { background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 12px; }
+.alert.bad { background: var(--loss-soft); border-color: var(--loss); }
+.alert.bad a { color: inherit; font-weight: 600; }
+.status { padding-top: 14px; }
 .badge { background: var(--accent); color: var(--on-accent); border-radius: 12px; font-style: italic; }
 .split > div { background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; }
 .split b { font-size: 1.5rem; }
@@ -791,6 +794,7 @@ dialog.drawer { background: #0f0f0f; border-left: 1px solid rgba(255,255,255,.1)
     <div class="tools" id="tools"></div>
   </div>
 </header>
+<div class="wrap status" id="status" hidden></div>
 <main class="wrap" id="view"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <dialog id="editor" class="drawer" aria-label="Cambiar datos"></dialog>
@@ -1379,7 +1383,7 @@ route();
   function show(D) {
     document.body.classList.remove('locked');
     const when = new Date(D.UPDATED);
-    document.getElementById('updated').textContent = `Datos del Excel del ${when.toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Se actualizan solos cada media hora, de 9:00 a 1:00.`;
+    document.getElementById('updated').textContent = `Último cambio en los datos: ${when.toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Se actualiza sola cada media hora, de 9:00 a 1:00.`;
     startApp(D);
   }
   document.getElementById('logout').addEventListener('click', () => { localStorage.removeItem(STORE); location.reload(); });

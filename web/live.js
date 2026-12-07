@@ -316,7 +316,7 @@ function sourceLine(top, sub) {
   const map = SOURCES[top] || {};
   const tabs = map[sub] || map[Object.keys(map)[0]] || [];
   const parts = [];
-  if (tabs.length) parts.push(`<span class="src excel" title="Lo apunta el coach en el Excel. Se vuelve a leer cada media hora.">Excel</span> ${tabs.map(esc).join(', ')} <span class="muted">· leído ${esc(readTime(new Date(UPDATED)))}</span>`);
+  if (tabs.length) parts.push(`<span class="src excel" title="Lo apunta el coach en el Excel. Se vuelve a leer cada media hora.">Excel</span> ${tabs.map(esc).join(', ')} <span class="muted">· leído <span data-read>${esc(readTime(lastRead()))}</span></span>`);
   if (top === 'jugadores' && sub === 'soloq' && SOLOQ.source === 'riot') parts.push('<span class="src riot" title="Partidas y ligas de la API de Riot, cada media hora">Riot</span> partidas y liga');
   if (top === 'rivales' && [...SCOUT, ...OPGG].some(t => t.riot)) parts.push('<span class="src riot" title="Con el enlace de op.gg de cada ficha: liga y ranked del último mes, de la API de Riot, cada media hora">Riot</span> liga y ranked de sus jugadores');
   if (top === 'partidos' && sub === 'replays') parts.push(`<span class="src web">Web</span> pestaña «${REPLAY_TAB}», al momento`);
@@ -567,7 +567,7 @@ function historyView() {
   return {
     kicker: 'De dónde sale cada cosa', title: 'Datos y cambios',
     html: `<ul class="origin">
-        <li><span class="src excel">Excel</span><div><b>Lo que apunta el coach</b> en sus pestañas (Calendario, fichas de rivales, Soloq, Horarios…). La web lo lee cada media hora y <b>nunca lo modifica</b>. Último: ${esc(readTime(new Date(UPDATED)))}.</div></li>
+        <li><span class="src excel">Excel</span><div><b>Lo que apunta el coach</b> en sus pestañas (Calendario, fichas de rivales, Soloq, Horarios…). La web lo lee cada media hora y <b>nunca lo modifica</b>. Última lectura: <span data-read>${esc(readTime(lastRead()))}</span>.</div></li>
         <li><span class="src web">Web</span><div><b>Lo que se cambia aquí</b>: se guarda al momento en la pestaña «${WEB_TAB}» del mismo Excel, una fila por cambio, y se pone encima de lo del Excel. Si algo se ha cambiado varias veces, vale lo último. Al deshacer un cambio, vuelve lo de antes.</div></li>
         ${SOLOQ.source === 'riot' ? '<li><span class="src riot">Riot</span><div><b>SoloQ</b>: partidas y liga de cada uno, de la API de Riot, cada media hora.</div></li>' : ''}
       </ul>
@@ -669,3 +669,46 @@ document.addEventListener('click', async e => {
 });
 // Cerrar el panel al pulsar fuera de él
 document.getElementById('editor')?.addEventListener?.('click', e => { if (e.target.id === 'editor') closeEditor(); });
+
+/* --- estado de la actualización automática --- */
+// La web solo se vuelve a publicar cuando cambia algo: UPDATED es la hora del último cambio, no la de la última comprobación.
+// Para saber si la actualización automática sigue funcionando, se mira en GitHub cuándo salió bien la última publicación.
+let CHECKED = null;
+const lastRead = () => CHECKED && CHECKED > new Date(UPDATED) ? CHECKED : new Date(UPDATED);
+const madridHour = (fmt => d => +fmt.format(d))(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: 'numeric', hourCycle: 'h23' }));
+// Se publica de 9:00 a 1:00 (hora de España): las horas de la noche no cuentan como retraso
+const activeMinutes = (from, to) => { let n = 0; for (let t = +from; t < +to && n < 1440; t += 5 * 60e3) { const h = madridHour(new Date(t)); if (h >= 9 || h < 1) n += 5; } return n; };
+const ago = d => { const m = Math.round((Date.now() - d) / 60e3); return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 36 * 60 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
+function repoApi() {
+  const host = String(location.hostname || '').match(/^([\w-]+)\.github\.io$/i), repo = String(location.pathname || '').split('/')[1];
+  return host && repo ? { api: `https://api.github.com/repos/${host[1]}/${repo}`, web: `https://github.com/${host[1]}/${repo}/actions` } : null;
+}
+async function checkPublishing() {
+  const where = repoApi(); if (!where) return; // en local no hay GitHub que mirar
+  checkPublishing.at = Date.now();
+  let runs;
+  try {
+    const r = await fetch(`${where.api}/actions/workflows/publicar.yml/runs?per_page=20&exclude_pull_requests=true`, { cache: 'no-store' });
+    if (!r.ok) return; // sin respuesta de GitHub (por ejemplo, demasiadas consultas): no se dice nada
+    runs = (await r.json()).workflow_runs || [];
+  } catch { return; }
+  // Las canceladas son las que GitHub descarta porque ya venía otra detrás
+  const done = runs.filter(r => r.status === 'completed' && !['cancelled', 'skipped', 'neutral'].includes(r.conclusion));
+  const ok = done.find(r => r.conclusion === 'success'), last = done[0];
+  const running = runs.some(r => r.status !== 'completed');
+  if (ok) CHECKED = new Date(ok.updated_at);
+  const link = url => `<a href="${esc(url)}" target="_blank" rel="noopener">Ver en GitHub</a>`;
+  let problem = '';
+  if (last && last.conclusion !== 'success')
+    problem = `<b>La última actualización ha fallado</b> (${esc(readTime(new Date(last.updated_at)))}). Lo que ves es de la última que salió bien${ok ? `, ${esc(ago(CHECKED))}` : ''}; se vuelve a intentar cada media hora. ${link(last.html_url)}`;
+  else if (ok && !running && activeMinutes(CHECKED, new Date()) > 75)
+    problem = `<b>La web no se actualiza desde ${esc(readTime(CHECKED))}</b>. La actualización automática parece parada: avisa a quien gestiona la web. ${link(where.web)}`;
+  const box = document.getElementById('status');
+  if (box) { box.innerHTML = problem ? `<div class="alert bad" role="status">${problem}</div>` : ''; box.hidden = !problem; }
+  const foot = document.getElementById('updated');
+  if (foot && CHECKED) foot.textContent = `Último cambio en los datos: ${readTime(new Date(UPDATED))}. Comprobado ${ago(CHECKED)}${running ? ' (actualizando ahora…)' : ''}; se actualiza sola cada media hora, de 9:00 a 1:00.`;
+  document.querySelectorAll('[data-read]').forEach(el => { el.textContent = readTime(lastRead()); });
+}
+checkPublishing();
+// Al volver a la pestaña, si hace rato de la última consulta (GitHub deja unas 60 por hora sin cuenta)
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (checkPublishing.at || 0) > 10 * 60e3) checkPublishing(); });
