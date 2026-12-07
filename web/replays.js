@@ -157,17 +157,14 @@ function graphs(g) {
       ${mono(p.champ || '?')}<span class="bar"><i style="width:${((p[k] || 0) / max * 100).toFixed(1)}%"></i></span><span class="num">${big(p[k] || 0)}</span></div>`).join('')}</div>`;
   }).join('')}</div>`;
 }
-// Icono y nombre, uno debajo de otro (hechizos y runas en «Más datos»)
-const named = list => `<span class="named">${list.filter(([, name]) => name).map(([img, name]) => `<span>${img}${esc(name)}</span>`).join('')}</span>`;
 function moreTable(g) {
   const order = [...sideOf(g, true), ...sideOf(g, false)];
   return `<div class="scroll"><table class="gboard"><thead><tr><th></th><th>Jugador</th><th class="r">Mitigado</th><th class="r">Daño a torres</th><th class="r">CC (s)</th><th class="r">Muerto (s)</th>
-    <th class="r">Guardianes</th><th class="r">Quitados</th><th class="r">Control</th><th>Multikill</th><th>Hechizos</th><th>Runas</th></tr></thead><tbody>
+    <th class="r">Guardianes</th><th class="r">Quitados</th><th class="r">Control</th><th>Multikill</th></tr></thead><tbody>
     ${order.map((p, i) => `<tr class="${isOurs(g, p) ? 'us' : ''}${i === 5 ? ' rival-start' : ''}">
       ${playerCells(p)}<td class="r num">${thousands(p.mitigated)}</td><td class="r num">${thousands(p.turretDmg)}</td>
       <td class="r num">${p.cc ?? 0}</td><td class="r num">${p.dead ?? 0}</td><td class="r num">${p.wards ?? 0}</td><td class="r num">${p.wardsKilled ?? 0}</td><td class="r num">${p.control ?? 0}</td>
-      <td>${MULTI[p.multi] || '—'}</td><td>${named((p.spells || []).map(id => [spellImg(id), spellName(id)]))}</td>
-      <td>${named([[runeImg(p.keystone), runeName(p.keystone)], [runeImg(p.sub, 'rn sub'), runeName(p.sub)]])}</td></tr>`).join('')}
+      <td>${MULTI[p.multi] || '—'}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
 function gameSummary(g, key) {
