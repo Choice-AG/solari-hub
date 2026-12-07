@@ -3,7 +3,7 @@
 // para que añadir filas no rompa nada. Si una pestaña no se puede leer, se deja vacía y se avisa.
 import { champ, isChamp, normKey } from './champions.mjs';
 import { opggIds } from './riot.mjs';
-import { canonicalTeams } from './teams.mjs';
+import { canonicalTeams, sameTeam } from './teams.mjs';
 
 const ROLES = ['TOP', 'JNG', 'MID', 'ADC', 'SUP'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -142,7 +142,7 @@ export function makeParser(config, fetchedAt) {
         text = text.replace(/^hoy!?\s*/i, '');
         let m;
         if ((m = text.match(/^entrenamiento\s*(\d{1,2}:\d{2})?/i))) out.push({ date, time: m[1], kind: 'train', title: 'Entrenamiento' });
-        else if ((m = text.match(/^(\d{1,2}:\d{2})\s*\|\s*(.+?)(?:\s*\/\s*(LKK|ACE)\s*(?:-\s*(J\d+))?)?\s*$/i)))
+        else if ((m = text.match(/^(\d{1,2}:\d{2})\s*\|\s*(.+?)(?:\s*\/\s*(LKK|ACE)\s*(?:-\s*(.+?))?)?\s*$/i))) // ronda: «J2», «PlayOffs», «Cuartos»…
           out.push({ date, time: m[1], kind: 'match', rival: team(m[2]).name, comp: m[3]?.toUpperCase() || null, round: m[4] || null });
         else out.push({ date, kind: /noche|navidad|fiesta|libre|vacaciones|descanso|año nuevo|reyes|no hay/i.test(text) ? 'off' : 'note', title: text });
       }
@@ -189,7 +189,7 @@ export function makeParser(config, fetchedAt) {
     for (let r = 1; r < 12; r++) { const j = at(g, r, 19); if (/^J\d+/i.test(j)) results.push([j.toUpperCase(), at(g, r, 20), team(at(g, r, 21)).name]); }
     const date = p ? iso(p.y, p.mo, p.d) : null;
     let label = ctx;
-    if (ctx !== 'Scrim') { const ev = evs.find(e => e.kind === 'match' && key(e.rival) === key(t.name)); if (ev?.round) label = `${ctx} · ${ev.round}`; }
+    if (ctx !== 'Scrim') { const ev = evs.find(e => e.kind === 'match' && sameTeam(e.rival, t.name)); if (ev?.round) label = `${ctx} · ${ev.round}`; }
     return {
       name: t.name, ctx: label, date, time: at(g, 2, 6), elo: rankText(at(g, 2, 2)),
       bans: at(g, 2, 12).split(/\s+-\s+|\s*-\s*$/).map(s => s.trim()).filter(Boolean).map(champ),
