@@ -2,6 +2,7 @@
 // Cada pestaña se busca por sus títulos («Fecha», «Campeón», «PRINCIPALES»…), no por celdas fijas,
 // para que añadir filas no rompa nada. Si una pestaña no se puede leer, se deja vacía y se avisa.
 import { champ, isChamp, normKey } from './champions.mjs';
+import { opggIds } from './riot.mjs';
 
 const ROLES = ['TOP', 'JNG', 'MID', 'ADC', 'SUP'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -168,7 +169,7 @@ export function makeParser(config, fetchedAt) {
   }
 
   // ---------- Fichas de rivales (Rival LKK, Rival ACE, Scrims) ----------
-  function scout(g, ctx, evs) {
+  function scout(g, ctx, evs, opgg) {
     const nameRaw = at(g, 1, 2);
     if (!nameRaw) return null;
     const t = team(nameRaw);
@@ -193,6 +194,7 @@ export function makeParser(config, fetchedAt) {
       bans: at(g, 2, 12).split(/\s+-\s+|\s*-\s*$/).map(s => s.trim()).filter(Boolean).map(champ),
       notes: [1, 2, 3].map(r => at(g, r, 15)).filter(Boolean).map(s => champ(s) + (/\?/.test(s) ? '?' : '')),
       results, players,
+      opgg: opgg || null, riotIds: opgg ? opggIds(opgg) : [],
     };
   }
 
@@ -477,7 +479,7 @@ export function parseSheet(sheet, config) {
   const EVENTS = safe('Calendario (mes)', () => P.events(cal), []);
   const LKK = safe('LKK', () => P.lkk(tab('LKK')), {});
   const SCOUT = [['Rival ACE', 'ACE'], ['Rival LKK', 'LKK'], ['Scrims', 'Scrim']]
-    .map(([t, ctx]) => safe(t, () => P.scout(tab(t), ctx, EVENTS), null)).filter(Boolean);
+    .map(([t, ctx]) => safe(t, () => P.scout(tab(t), ctx, EVENTS, sheet.links?.[t]), null)).filter(Boolean);
   const scr = safe('Datos Scrims', () => P.champStats(tab('Datos Scrims')), { list: [], maps: 0, bans: [] });
   const lig = safe('Datos Ligas', () => P.champStats(tab('Datos Ligas')), { list: [], maps: 0, bans: [] });
   const mu = safe('Matchups', () => P.matchups(tab('Matchups')), { pick: {}, players: config.players });

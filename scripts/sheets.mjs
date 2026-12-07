@@ -9,6 +9,7 @@ export const TABS = [
   'Replays', 'Desde la web',
 ];
 const COLOR_TABS = { 'Horarios semanales': 'A1:L80' };
+const LINK_TABS = ['Rival ACE', 'Rival LKK', 'Scrims'];
 
 const b64url = x => Buffer.from(x).toString('base64url');
 
@@ -63,5 +64,20 @@ export async function fetchSheet(spreadsheetId, credsJson) {
     });
     colors[tab] = grid;
   }
-  return { fetchedAt: new Date().toISOString(), tabs, colors };
+
+  // Enlace de op.gg de cada ficha de rival (la celda «Opgg» dice «Link»; el enlace va debajo): lleva los Riot ID de sus jugadores
+  const links = {};
+  const linkTabs = LINK_TABS.filter(t => present.includes(t));
+  if (linkTabs.length) {
+    try {
+      const lq = new URLSearchParams({ fields: 'sheets(properties.title,data(rowData(values(hyperlink))))' });
+      linkTabs.forEach(t => lq.append('ranges', `'${t}'!A1:H8`));
+      for (const s of (await api(`?${lq}`)).sheets || []) {
+        const urls = (s.data || []).flatMap(d => (d.rowData || []).flatMap(r => (r.values || []).map(v => v.hyperlink))).filter(Boolean);
+        const opgg = urls.find(u => /op\.gg/i.test(u));
+        if (opgg) links[s.properties.title] = opgg;
+      }
+    } catch (e) { console.warn('Aviso: no he podido leer los enlaces de op.gg (' + e.message + ')'); }
+  }
+  return { fetchedAt: new Date().toISOString(), tabs, colors, links };
 }

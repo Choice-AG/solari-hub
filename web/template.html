@@ -420,6 +420,10 @@ dialog.drawer[open] { animation: slide-in .18s ease-out; }
 .ed-field textarea.search { resize: vertical; }
 .ed-field.changed > label::after { content: ' · cambiado aquí'; color: var(--accent); font-weight: 500; }
 .ed-field .orig { color: var(--muted); font-size: .78rem; }
+.ed-sugg { display: flex; flex-wrap: wrap; gap: 6px; }
+.ed-sugg button { font: inherit; font-size: .8rem; font-weight: 600; padding: 4px 11px; border-radius: 999px; cursor: pointer; background: rgba(255,255,255,.06); color: rgba(255,255,255,.85); border: 1px solid rgba(255,255,255,.12); }
+.ed-sugg button:hover { border-color: var(--accent); color: var(--accent); }
+.ed-sugg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .score-in { display: flex; align-items: center; gap: 8px; }
 .score-in .search { width: 70px; }
 .ed > footer { border-top: 1px solid var(--line); padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; }
@@ -655,7 +659,20 @@ dialog.drawer { background: #0f0f0f; border-left: 1px solid rgba(255,255,255,.1)
 .rv-more { display: grid; gap: 6px; }
 .rv > .web-block, .rv > .chips { margin: 0 24px; }
 
+.rv-opgg { justify-self: start; font-size: .82rem; text-decoration: none; }
+.rv-sub { color: rgba(255,255,255,.5); }
+.rv-riot { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: rgba(233,255,31,.05); border: 1px solid var(--accent-line); min-width: 0; }
+.rv-riot-head { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .78rem; }
+.rv-riot-head a { color: rgba(255,255,255,.75); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.rv-riot-head a:hover { color: var(--accent); text-decoration: underline; }
+.rv-riot-rank { font-size: 1.05rem; font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; }
+.rv-riot small { color: var(--muted); font-size: .74rem; line-height: 1.3; }
+.rv-riot .chip b { color: var(--accent); margin-left: 2px; }
+.rv-riot-elo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .82rem; }
+.rv-extra { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 0 24px; font-size: .84rem; }
+.rv-extra a { color: #fff; }
 @media (max-width: 560px) {
+  .rv-extra { margin: 0 16px; }
   .rv-hero { padding: 22px 16px 18px; }
   .rv-stats, .rv-lanes { padding: 0 16px; }
   .rv > .web-block, .rv > .chips { margin: 0 16px; }
@@ -937,13 +954,15 @@ function renderCalendar(y, m) {
 /* ---------------- PARTIDOS ---------------- */
 function filteredSeries() {
   const q = norm(state.q);
-  return SERIES.filter(s => (state.type === 'all' || (state.type === 'comp' ? s.comp : !s.comp)) && (!q || norm(s.r).includes(q) || norm(s.comp || '').includes(q)));
+  const typeOk = s => state.type === 'all' || (state.type === 'comp' ? s.comp : state.type === 'scrim' ? !s.comp : s.comp === state.type.slice(2));
+  return SERIES.filter(s => typeOk(s) && (!q || norm(s.r).includes(q) || norm(s.comp || '').includes(q)));
 }
 function renderMatches() {
   const [sub, tabs] = subnav('partidos', [['series', `Series <small>${SERIES.length}</small>`], ['replays', `Replays <small>${savedGames().length}</small>`]]);
   const head = `<div class="head"><h1>Partidos</h1></div>${tabs}`;
   if (sub === 'replays') return head + renderReplays();
-  const seg = [['all', 'Todos'], ['comp', 'Competición'], ['scrim', 'Scrims']].map(([k, l]) => `<button data-act="type" data-v="${k}" aria-pressed="${state.type === k}">${l}</button>`).join('');
+  const own = [...new Set(SERIES.map(s => s.comp).filter(c => c && c !== 'LKK' && c !== 'ACE'))].map(c => ['t:' + c, c]);
+  const seg = [['all', 'Todos'], ['comp', 'Competición'], ['scrim', 'Scrims'], ...own].map(([k, l]) => `<button data-act="type" data-v="${esc(k)}" aria-pressed="${state.type === k}">${esc(l)}</button>`).join('');
   return `${head}
     <div class="controls"><div class="seg" role="group" aria-label="Tipo">${seg}</div>
     <input id="q" class="search" type="search" placeholder="Buscar rival o competición" value="${esc(state.q)}" aria-label="Buscar rival">
@@ -973,7 +992,7 @@ function matchList() {
   }
   const row = s => {
     const d = parse(s.d), r = res(s);
-    const flags = [s.comp ? `<span class="chip comp">${s.comp}</span>` : '<span class="chip">Scrim</span>', s.f ? `<span class="muted">${esc(s.f)}</span>` : '', s.c ? `<span class="cc">${s.c}</span>` : '', s.web ? webBadge(s.web, 'nueva') : editBadge(s.edits)].filter(Boolean).join('');
+    const flags = [s.comp ? `<span class="chip comp">${esc(s.comp)}</span>` : '<span class="chip">Scrim</span>', s.f ? `<span class="muted">${esc(s.f)}</span>` : '', s.c ? `<span class="cc">${s.c}</span>` : '', s.web ? webBadge(s.web, 'nueva') : editBadge(s.edits)].filter(Boolean).join('');
     return `<li class="mrow r-${r}"${s.note ? ` title="${esc(s.note)}"` : ''}>
       <div class="mdate"><b class="num">${d.getDate()}</b><small>${DOW[d.getDay()]}</small></div>
       <div class="mscore num" title="${RES_LONG[r]}"><span>${s.us}<i>-</i>${s.them}</span></div>
@@ -992,7 +1011,7 @@ function renderRivals() {
   SERIES.forEach(s => { if (!map.has(s.r)) map.set(s.r, []); map.get(s.r).push(s); });
   const rows = [...map.entries()].map(([r, l]) => ({ r, c: l[0].c, o: summarize(l), last: l.map(s => s.d).sort().pop(), comp: [...new Set(l.map(s => s.comp).filter(Boolean))], form: [...l].sort(byDate).slice(-5) }))
     .sort((a, b) => b.o.n - a.o.n || b.last.localeCompare(a.last));
-  const table = rows.map(x => `<tr><td><button class="linkbtn" data-act="rival" data-name="${esc(x.r)}">${esc(x.r)}</button> <span class="cc">${x.c}</span> ${x.comp.map(c => `<span class="chip comp">${c}</span>`).join(' ')}</td>
+  const table = rows.map(x => `<tr><td><button class="linkbtn" data-act="rival" data-name="${esc(x.r)}">${esc(x.r)}</button> <span class="cc">${x.c}</span> ${x.comp.map(c => `<span class="chip comp">${esc(c)}</span>`).join(' ')}</td>
     <td class="hide-sm"><div class="form">${x.form.map(s => pill(res(s))).join('')}</div></td><td class="r">${x.o.n}</td><td class="r num">${x.o.W}-${x.o.D}-${x.o.L}</td><td class="r num hide-sm">${x.o.mw}-${x.o.ml}</td><td>${wrCell(x.o.mw, x.o.mw + x.o.ml)}</td><td class="num muted hide-sm" style="white-space:nowrap">${esc(fmtShort(x.last))}</td></tr>`).join('');
 
   // Primero la ficha del próximo rival; luego, de la más reciente a la más antigua. Solo la primera va abierta.
@@ -1011,13 +1030,23 @@ function renderRivals() {
       <span class="form">${hist.length ? hist.slice(-5).map(s => pill(res(s))).join('') : '<small class="muted">Sin historial con nosotros</small>'}</span></button>`;
   }).join('')}</div>` : '';
 
+  // Lo que dice Riot de una cuenta: liga, ranked del último mes y sus campeones más jugados
+  const opggOf = id => { const [n, tag] = id.split('#'); return `https://op.gg/es/lol/summoners/euw/${encodeURIComponent(n + '-' + tag)}`; };
+  const riotBlock = r => `<div class="rv-riot"${r.how === 'pos' ? ' title="Colocado en esta línea porque es donde más juega"' : ''}>
+      <div class="rv-riot-head"><span class="src riot">Riot</span><a href="${esc(opggOf(r.id))}" target="_blank" rel="noopener">${esc(r.id)}</a></div>
+      <b class="rv-riot-rank">${esc(r.rank || 'Sin clasificar')}</b>
+      <small class="num">${r.n ? `${r.n} ranked en 30 días · ${Math.round(r.w / r.n * 100)}% ganadas` : 'Sin ranked en 30 días'}${r.season ? ` · temporada ${r.season[0]}V ${r.season[1]}D` : ''}</small>
+      ${r.champs.length ? `<div class="chips">${r.champs.map(([c, n, w]) => `<span class="chip" title="${n} partidas, ${w} ganadas">${mono(c)}${esc(c)} <b>${n}</b></span>`).join('')}</div>` : ''}
+    </div>`;
   const card = !cur ? '' : (() => {
     const t = cur, ti = SCOUT.indexOf(t), hist = h2h(t.name), o = summarize(hist);
     const max = Math.max(1, ...t.players.flatMap(p => p.main.map(m => m[1])));
     const lanes = t.players.map(p => {
       const more = [...new Set(p.more)].filter(c => !p.main.some(m => norm(m[0]) === norm(c)));
       return `<article class="rv-lane">
-        <header><span class="rv-role">${ROLES[p.role]}</span><div>${p.ign ? `<b>${esc(p.ign)}</b>` : ''}${p.rank ? `<small>${esc(p.rank)}</small>` : ''}</div></header>
+        <header><span class="rv-role">${ROLES[p.role]}</span><div>${p.ign ? `<b>${esc(p.ign)}</b>` : ''}${p.rank ? `<small title="Lo que pone el Excel">${esc(p.rank)}</small>` : ''}</div></header>
+        ${p.riot ? riotBlock(p.riot) : ''}
+        ${p.riot && p.main.length ? '<span class="eyebrow rv-sub">Según el Excel</span>' : ''}
         ${p.main.length ? `<div class="rv-mains">${p.main.map(([c, n]) => `<div class="main">${champ(c)}<div class="bar"><i style="width:${n / max * 100}%"></i></div><span class="num r" title="Partidas">${n}</span></div>`).join('')}</div>` : '<p class="note">Sin campeones apuntados como «más jugados».</p>'}
         ${more.length ? `<div class="rv-more"><span class="eyebrow">También</span><div class="chips">${more.map(c => cchip(c)).join('')}</div></div>` : ''}
       </article>`;
@@ -1029,16 +1058,20 @@ function renderRivals() {
     return `<section class="panel rv${isNext(t) ? ' is-next' : ''}" id="scout-${norm(t.name)}">
       <div class="rv-hero" data-name="${esc(t.name)}">
         <div class="rv-id"><span class="eyebrow">${isNext(t) ? '<b class="rv-next">Próximo rival</b>' : ''}${when(t)}</span>
-          <h2 class="rv-name">${esc(t.name)}</h2>${editBadge(t.edits)}</div>
+          <h2 class="rv-name">${esc(t.name)}</h2>${editBadge(t.edits)}
+          ${t.opgg ? `<a class="ghost rv-opgg" href="${esc(t.opgg)}" target="_blank" rel="noopener">Ver en op.gg ↗</a>` : ''}</div>
         <div class="rv-vs">${vs}</div>
       </div>
       <div class="rv-stats">
-        <div class="rv-stat"><span class="eyebrow">Elo medio</span><b>${esc(t.elo || '—')}</b></div>
+        <div class="rv-stat"><span class="eyebrow">Elo medio</span><b>${esc(t.elo || '—')}</b>
+          ${t.riot?.elo ? `<small class="rv-riot-elo"><span class="src riot">Riot</span> ${esc(t.riot.elo.label)} <span class="muted">(${t.riot.elo.n} cuentas)</span></small>` : ''}</div>
         <div class="rv-stat"><span class="eyebrow">Bans</span>${t.bans.length ? `<div class="chips">${t.bans.map(b => cchip(b)).join('')}</div>` : '<b>—</b>'}</div>
         ${t.results.length ? `<div class="rv-stat wide"><span class="eyebrow">Sus resultados</span><ul class="rv-res">${t.results.map(r => `<li><span class="muted">${esc(r[0])}</span><b>${esc(r[1])}</b><span>vs ${esc(r[2])}</span></li>`).join('')}</ul></div>` : ''}
         ${t.notes.length ? `<div class="rv-stat wide"><span class="eyebrow">Otros apuntes</span><div class="chips">${t.notes.map(n => cchip(n)).join('')}</div></div>` : ''}
       </div>
       <div class="rv-lanes">${lanes}</div>
+      ${t.riot?.extra.length ? `<div class="rv-extra"><span class="eyebrow">También en su op.gg</span>${t.riot.extra.map(r => `<span><a href="${esc(opggOf(r.id))}" target="_blank" rel="noopener">${esc(r.id)}</a> ${esc(r.rank || 'sin clasificar')}${r.champs.length ? ' · ' + r.champs.slice(0, 3).map(c => esc(c[0])).join(', ') : ''}</span>`).join('')}</div>` : ''}
+      ${t.riot?.missing.length ? `<p class="note rv-extra">Riot no encuentra: ${t.riot.missing.map(esc).join(', ')}. Revisa el enlace de op.gg de la ficha.</p>` : ''}
       ${scoutWebBlock(t)}
       ${BRIDGE ? `<div class="chips"><button class="ghost" data-act="edrival" data-i="${ti}">Cambiar fecha, elo o bans</button><button class="ghost" data-act="addnote" data-r="${esc(t.name)}">+ Apunte</button></div>` : ''}
     </section>`;
@@ -1282,6 +1315,9 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { state.q = e.target.value; document.getElementById('mlist').innerHTML = matchList(); }
+  // Formulario: el botón de sugerencia que coincide con lo escrito se marca
+  const sugg = e.target.closest?.('.ed-field')?.querySelector('.ed-sugg');
+  if (sugg) sugg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v.toLowerCase() === e.target.value.trim().toLowerCase())));
 });
 route();
 }

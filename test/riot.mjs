@@ -3,7 +3,7 @@
 //   node test/riot.mjs --build fixture.json  además genera la web con esos datos (para verla con scripts/serve.mjs)
 import { rm } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { riotSoloq, mergeSoloq, weekStart, weekLabel, champFromRiot } from '../scripts/riot.mjs';
+import { riotSoloq, mergeSoloq, weekStart, weekLabel, champFromRiot, riotScout, attachScout, opggIds, averageRank } from '../scripts/riot.mjs';
 
 const NOW = new Date('2026-12-09T18:00:00Z'); // miércoles
 const ACCOUNTS = { 'Uno#EUW': 'p1', 'Dos#EUW': 'p2', 'Tres#EUW': 'p3' };
@@ -12,6 +12,12 @@ const MATCHES = {
   p1: ['EUW1_1', 'EUW1_2', 'EUW1_3'], p2: ['EUW1_4'], p3: ['EUW1_5', 'EUW1_6'],
 };
 let calls = [], throttled = false;
+// Cuentas de rivales: cualquier Riot ID (menos «NoExiste…») tiene una cuenta inventada con 6 ranked.
+// La posición sale del nombre: «Top…» arriba, «Jg…» jungla; el resto, según el nombre.
+const POSITIONS = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
+const gPuuid = name => 'g_' + Buffer.from(name).toString('hex');
+const gName = puuid => Buffer.from(puuid.slice(2), 'hex').toString();
+const gPos = name => /^top/i.test(name) ? 'TOP' : /^jg/i.test(name) ? 'JUNGLE' : POSITIONS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
 function fakeFetch(url, opts) {
   calls.push(url);
   assert.equal(opts.headers['X-Riot-Token'], 'clave-de-prueba');
@@ -19,7 +25,17 @@ function fakeFetch(url, opts) {
   let m;
   if ((m = url.match(/by-riot-id\/([^/]+)\/([^/?]+)/))) {
     const id = `${decodeURIComponent(m[1])}#${decodeURIComponent(m[2])}`;
-    return ACCOUNTS[id] ? json({ puuid: ACCOUNTS[id] }) : json({}, 404);
+    if (ACCOUNTS[id]) return json({ puuid: ACCOUNTS[id] });
+    return /^NoExiste/.test(id) ? json({}, 404) : json({ puuid: gPuuid(decodeURIComponent(m[1])) });
+  }
+  if ((m = url.match(/entries\/by-puuid\/(g_\w+)/))) return json(/^Raro/.test(gName(m[1])) ? [] : [{ queueType: 'RANKED_SOLO_5x5', tier: 'DIAMOND', rank: 'III', leaguePoints: 50, wins: 30, losses: 20 }]);
+  if ((m = url.match(/by-puuid\/(g_\w+)\/ids\?queue=420&startTime=(\d+)&count=(\d+)/))) {
+    return json([1, 2, 3, 4, 5, 6].map(n => `G${n}_${m[1]}`).slice(0, +m[3]));
+  }
+  if ((m = url.match(/matches\/G(\d)_(g_\w+)$/))) {
+    const n = +m[1], name = gName(m[2]);
+    return json({ info: { gameStartTimestamp: NOW.getTime() - n * 864e5, gameDuration: 1800,
+      participants: [{ puuid: m[2], championName: n <= 3 ? 'Ahri' : n <= 5 ? 'MonkeyKing' : 'Jinx', win: n % 2 === 1, kills: 1, deaths: 1, assists: 1, teamPosition: /^Raro/.test(name) && n > 2 ? 'TOP' : gPos(name) }] } });
   }
   if ((m = url.match(/entries\/by-puuid\/(\w+)/))) {
     if (!throttled) { throttled = true; return json({}, 429); } // Riot pide esperar una vez
@@ -80,6 +96,47 @@ assert.equal(merged.players[0].rank, 'Esmeralda II · 45 LP');
 assert.equal(merged.players[2].rank, 'Maestro · 120 LP');
 assert.equal(merged.players[3].linked, false);
 assert.equal(merged.players[2].games[0][0], 'Wukong');
+
+// ---- Scouting de rivales ----
+assert.deepEqual(opggIds('https://op.gg/es/lol/multisearch/euw?summoners=AdrIx8%237595%2Cmilgramez%23OWN%2CMUERTE+2%23EUW'), ['AdrIx8#7595', 'milgramez#OWN', 'MUERTE 2#EUW']);
+assert.deepEqual(opggIds('https://op.gg/es/lol/multisearch/euw?summoners=AAA%23XD1%2C%2CFabuda%23diff'), ['AAA#XD1', 'Fabuda#diff'], 'sin huecos');
+assert.deepEqual(opggIds('https://op.gg/lol/summoners/euw/Shawn%20Frost-sergi'), ['Shawn Frost#sergi']);
+assert.deepEqual(opggIds('https://example.com/?summoners=A%231'), []);
+assert.deepEqual(opggIds('Link'), []);
+
+calls = [];
+const teams = [{ name: 'Rival FC', ids: ['TopUno#EUW', 'JgDos#EUW', 'Mbappe#ARS', 'Raro#EUW', 'NoExiste#EUW'] }];
+const sOpts = { ...opts, teams };
+const s1 = await riotScout(sOpts);
+const firstScout = calls.length;
+assert.ok(calls.some(u => u.includes(`startTime=${Math.floor((NOW.getTime() - 30 * 864e5) / 1000)}&count=20`)), 'el scouting mira las 20 últimas del último mes');
+const [top1, , , raro, none] = s1[0].players;
+assert.equal(top1.rank, 'Diamante III · 50 LP');
+assert.equal(top1.n, 6);
+assert.equal(top1.w, 3);
+assert.deepEqual(top1.champs[0], ['Ahri', 3, 2]);
+assert.equal(top1.champs[1][0], 'Wukong');
+assert.equal(top1.pos, 'TOP');
+assert.equal(raro.rank, null, 'sin liga');
+assert.equal(raro.pos, 'TOP', 'juega más arriba (4 de 6)');
+assert.ok(none.missing);
+calls = [];
+await riotScout(sOpts);
+assert.ok(!calls.some(u => /matches\/G\d_/.test(u)), 'el scouting también usa la caché de partidas');
+assert.ok(calls.length < firstScout);
+
+const card = { name: 'Rival FC', players: ['TOP', 'JNG', 'MID', 'ADC', 'SUP'].map(role => ({ role, ...(role === 'ADC' ? { ign: 'MBAPPE' } : {}) })) };
+attachScout([card], s1);
+assert.equal(card.players[0].riot.id, 'TopUno#EUW'); // por la posición
+assert.equal(card.players[0].riot.how, 'pos');
+assert.equal(card.players[1].riot.id, 'JgDos#EUW');
+assert.equal(card.players[3].riot.id, 'Mbappe#ARS'); // por el nombre del Excel, aunque juegue en otra posición
+assert.equal(card.players[3].riot.how, 'ign');
+assert.deepEqual(card.riot.extra.map(p => p.id), ['Raro#EUW'], 'el top ya está ocupado: va aparte, no se adivina');
+assert.deepEqual(card.riot.missing, ['NoExiste#EUW']);
+assert.deepEqual(card.riot.elo, { label: 'Diamante III', n: 3 });
+assert.equal(averageRank([{ tier: 'MASTER', lp: 0 }, { tier: 'DIAMOND', div: 'III', lp: 0 }]).label, 'Diamante II');
+assert.equal(averageRank([{ tier: 'GOLD', div: 'IV', lp: 0 }, { tier: 'PLATINUM', div: 'IV', lp: 0 }]).label, 'Oro II');
 console.log('Riot: todo ok');
 await rm(cacheFile, { force: true });
 

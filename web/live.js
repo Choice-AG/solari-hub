@@ -130,8 +130,9 @@ function applySeries() {
   const extra = WEB.filter(w => w.type === 'Resultado').map(w => {
     const m = w.value.match(/^(\d+)\s*-\s*(\d+)$/), d = toIso(w.date);
     if (!m || !d || !w.para) return null;
-    const comp = (w.field.match(/LKK|ACE/i) || [])[0]?.toUpperCase() || null;
-    return { d, r: w.para, c: flagOf(w.para) || (comp ? 'ES' : ''), f: ((w.field.match(/BO\d/i) || [''])[0]).toUpperCase(), us: +m[1], them: +m[2], comp, web: w };
+    const [f, tipo] = w.field.includes('|') ? w.field.split('|') : [(w.field.match(/BO\d/i) || [''])[0], (w.field.match(/LKK|ACE/i) || [''])[0]];
+    const comp = compOf(tipo);
+    return { d, r: w.para, c: flagOf(w.para) || (comp === 'LKK' || comp === 'ACE' ? 'ES' : ''), f: fmtOf(f), us: +m[1], them: +m[2], comp, web: w };
   }).filter(s => s && !BASE_SERIES.some(b => b.d === s.d && norm(b.r) === norm(s.r)));
   const edits = latestOf('Serie');
   HIDDEN = [];
@@ -145,9 +146,9 @@ function applySeries() {
         const v = w.value;
         if (w.field === 'Fecha') { if (toIso(v)) s.d = toIso(v); }
         else if (w.field === 'Rival') { if (v) s.r = v; }
-        else if (w.field === 'Formato') s.f = v.toUpperCase();
+        else if (w.field === 'Formato') s.f = fmtOf(v);
         else if (w.field === 'Resultado') { const m = v.match(/^(\d+)\s*-\s*(\d+)$/); if (m) { s.us = +m[1]; s.them = +m[2]; } }
-        else if (w.field === 'Tipo') s.comp = /^(LKK|ACE)$/i.test(v) ? v.toUpperCase() : null;
+        else if (w.field === 'Tipo') s.comp = compOf(v);
         else if (w.field === 'Nota') s.note = v;
         else if (w.field !== 'Borrar') return;
         s.edits[w.field] = w;
@@ -314,6 +315,7 @@ function sourceLine(top, sub) {
   const parts = [];
   if (tabs.length) parts.push(`<span class="src excel" title="Lo apunta el coach en el Excel. Se vuelve a leer cada media hora.">Excel</span> ${tabs.map(esc).join(', ')} <span class="muted">· leído ${esc(readTime(new Date(UPDATED)))}</span>`);
   if (top === 'jugadores' && sub === 'soloq' && SOLOQ.source === 'riot') parts.push('<span class="src riot" title="Partidas y ligas de la API de Riot, cada media hora">Riot</span> partidas y liga');
+  if (top === 'rivales' && SCOUT.some(t => t.riot)) parts.push('<span class="src riot" title="Con el enlace de op.gg de cada ficha: liga y ranked del último mes, de la API de Riot, cada media hora">Riot</span> liga y ranked de sus jugadores');
   if (top === 'partidos' && sub === 'replays') parts.push(`<span class="src web">Web</span> pestaña «${REPLAY_TAB}», al momento`);
   const n = WEB.length;
   if (BRIDGE && (EDITABLE[top] || n)) parts.push(`<button class="linkish" data-act="history"><span class="src web">Web</span> ${n ? `${n} cambio${n === 1 ? '' : 's'} hecho${n === 1 ? '' : 's'} aquí` : 'cambios hechos aquí'}</button>`);
@@ -343,7 +345,12 @@ function edField(f) {
     const [a, b] = val.split('-');
     const opts = sel => [0, 1, 2, 3, 4, 5].map(i => `<option${String(i) === sel ? ' selected' : ''}>${i}</option>`).join('');
     input = `<div class="score-in"><select id="${id}" name="${esc(f.name)}_a" class="search" aria-label="Nosotros">${opts(a)}</select><span>-</span><select name="${esc(f.name)}_b" class="search" aria-label="Ellos">${opts(b)}</select><small class="muted">nosotros - ellos</small></div>`;
-  } else input = `<input id="${id}" name="${esc(f.name)}" class="search" type="${f.type || 'text'}" value="${esc(val)}"${f.list ? ` list="${f.list}"` : ''}${f.required ? ' required' : ''} placeholder="${esc(f.placeholder || '')}" autocomplete="off">`;
+  } else {
+    const list = f.suggest ? id + '-list' : f.list;
+    input = `<input id="${id}" name="${esc(f.name)}" class="search" type="${f.type || 'text'}" value="${esc(val)}"${list ? ` list="${list}"` : ''}${f.required ? ' required' : ''} placeholder="${esc(f.placeholder || '')}" autocomplete="off">`;
+    if (f.suggest) input += `<datalist id="${list}">${f.suggest.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
+      <div class="ed-sugg">${f.suggest.map(o => `<button type="button" data-act="edsugg" data-for="${id}" data-v="${esc(o)}" aria-pressed="${o.toLowerCase() === val.toLowerCase()}">${esc(o)}</button>`).join('')}</div>`;
+  }
   return `<div class="ed-field${changed ? ' changed' : ''}"><label for="${id}">${esc(f.label || f.name)}</label>${input}
     ${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}${changed ? `<small class="orig">En el Excel: ${esc(f.origLabel ?? (origText || 'vacío'))}</small>` : ''}</div>`;
 }
@@ -374,7 +381,13 @@ async function submitEditor(form) {
 }
 
 /* --- qué se puede cambiar y cómo se guarda --- */
-const FORMATS = () => [...new Set(['BO1', 'BO2', 'BO3', 'BO5', ...BASE_SERIES.map(s => s.f).filter(f => /^BO\d$/.test(f))])].sort();
+// Tipo y formato de una serie: los de siempre y cualquiera que se escriba (una copa, un torneo, «Fearless BO3»…)
+const isScrim = v => !String(v || '').trim() || /^scrims?$/i.test(String(v).trim());
+function compOf(v) { const t = String(v || '').trim(); return isScrim(t) ? null : /^(lkk|ace)$/i.test(t) ? t.toUpperCase() : t; }
+function fmtOf(v) { const t = String(v || '').trim(); return /^bo\s*\d+$/i.test(t) ? t.replace(/\s/g, '').toUpperCase() : t; }
+const byUse = list => { const n = new Map(); list.filter(Boolean).forEach(x => n.set(x, (n.get(x) || 0) + 1)); return [...n].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
+const TYPES = () => [...new Set(['Scrim', 'LKK', 'ACE', ...byUse([...BASE_SERIES, ...SERIES].map(s => s.comp))])];
+const FORMATS = () => [...new Set(['BO1', 'BO2', 'BO3', 'BO5', ...byUse([...BASE_SERIES, ...SERIES].map(s => s.f))])];
 const showDate = iso => iso ? toDmy(iso) : '';
 // Serie: `s` una de SERIES, o nada para apuntar una nueva (con `pre` para rellenar fecha, rival y tipo)
 function serieEditor(s, pre = {}) {
@@ -388,8 +401,9 @@ function serieEditor(s, pre = {}) {
     fields: [
       { name: 'Fecha', type: 'date', value: s?.d || pre.d || isoOf(TODAY), orig: s && !fromWeb ? o.d : null, origLabel: s && showDate(o.d) },
       { name: 'Rival', value: s?.r || pre.r || '', list: 'team-list', required: true, placeholder: 'Nombre del equipo', orig: s && !fromWeb ? o.r : null },
-      { name: 'Tipo', type: 'select', options: [['', 'Scrim'], 'LKK', 'ACE'], value: s?.comp || pre.comp || '', orig: s && !fromWeb ? (o.comp || '') : null, origLabel: s && (o.comp || 'Scrim') },
-      { name: 'Formato', type: 'select', options: FORMATS(), value: s?.f || (pre.comp ? 'BO3' : 'BO1'), orig: s && !fromWeb ? o.f : null },
+      { name: 'Tipo', suggest: TYPES(), value: s?.comp || pre.comp || 'Scrim', orig: s && !fromWeb ? (o.comp || 'Scrim') : null, placeholder: 'Scrim, LKK, ACE…',
+        hint: 'Elige uno o escribe otro (una copa, un torneo…). Todo lo que no sea «Scrim» cuenta como competición.' },
+      { name: 'Formato', suggest: FORMATS(), value: s?.f || (pre.comp ? 'BO3' : 'BO1'), orig: s && !fromWeb ? (o.f || '') : null, placeholder: 'BO1, BO3, Fearless BO3…' },
       { name: 'Resultado', type: 'score', value: s ? `${s.us}-${s.them}` : pre.comp ? '2-0' : '1-0', orig: s && !fromWeb ? `${o.us}-${o.them}` : null },
       { name: 'Nota', type: 'textarea', value: s?.note || '', orig: s && !fromWeb ? (o.note || '') : null, placeholder: 'Opcional' },
     ],
@@ -398,13 +412,13 @@ function serieEditor(s, pre = {}) {
       : 'Lo que cambies se guarda aparte, en «Desde la web»: el Calendario del Excel no se toca.',
     check: v => !toIso(v.Fecha) ? 'Falta la fecha' : !v.Rival ? 'Falta el rival' : '',
     rows: (v, changed) => {
-      const tipo = v.Tipo || 'Scrim';
+      const tipo = compOf(v.Tipo) || 'Scrim';
       if (isNew) {
-        const r = [webRow('Resultado', v.Rival, toDmy(v.Fecha), [v.Formato, v.Tipo].filter(Boolean).join(' '), v.Resultado)];
+        const r = [webRow('Resultado', v.Rival, toDmy(v.Fecha), `${fmtOf(v.Formato)} | ${tipo}`, v.Resultado)];
         if (v.Nota) r.push(webRow('Serie', v.Rival, toDmy(v.Fecha), 'Nota', v.Nota));
         return r;
       }
-      return changed.map(f => webRow('Serie', s.key.r, toDmy(s.key.d), f.name, f.name === 'Fecha' ? toDmy(v.Fecha) : f.name === 'Tipo' ? tipo : v[f.name]));
+      return changed.map(f => webRow('Serie', s.key.r, toDmy(s.key.d), f.name, f.name === 'Fecha' ? toDmy(v.Fecha) : f.name === 'Tipo' ? tipo : f.name === 'Formato' ? fmtOf(v.Formato) : v[f.name]));
     },
     ok: isNew ? 'Serie apuntada ✓' : 'Serie cambiada ✓',
     remove: isNew ? null : { label: 'Quitar esta serie', run: () => fromWeb
@@ -615,6 +629,7 @@ document.addEventListener('click', async e => {
       break;
     case 'history': openEditor({ history: true }); break;
     case 'edclose': closeEditor(); break;
+    case 'edsugg': { const inp = document.getElementById(t.dataset.for); if (inp) { inp.value = t.dataset.v; inp.focus(); } t.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === t))); break; }
     case 'whoreset': localStorage.removeItem(WHO_KEY); drawTools(); drawEditor(); break;
     case 'edremove':
       if (EDITOR?.remove && confirm(EDITOR.remove.label + '? Se puede deshacer desde «Cambios».')) { const run = EDITOR.remove.run; if (await run()) closeEditor(); }

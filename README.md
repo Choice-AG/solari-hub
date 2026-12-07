@@ -119,6 +119,8 @@ Qué sale de cada sitio:
 
 Lo ya leído se guarda en la caché de la Action (`.cache/riot.json`): cada ejecución solo pide a Riot las partidas nuevas y no se acerca al límite de la clave. Si Riot falla (clave caducada, Riot caído…), la web se publica igualmente con la pestaña «Soloq» y el motivo sale como aviso en el registro de la Action.
 
+**Scouting de rivales.** Con la misma clave (no hace falta `RIOT_IDS`), cada ficha de **Rivales** se completa sola con el enlace de su celda «Opgg» del Excel (el multisearch de op.gg de sus cinco jugadores). De cada cuenta salen la liga actual, las ranked de los últimos 30 días (las 20 últimas) y sus campeones más jugados, y la ficha muestra el elo medio según Riot. Cada cuenta se pone en su línea por el nombre entre comillas del Excel (`DIAMANTE 3 "ADRIX8"`) y, si no, por la posición en la que más juega; las que no encajan salen aparte como «También en su op.gg», sin adivinar. Lo apuntado por el coach (campeones, bans, notas) sigue saliendo igual, debajo. La primera vez tarda unos minutos (lee hasta 10 partidas nuevas por cuenta y ejecución); después, solo las nuevas.
+
 ### 5. Primera publicación
 
 En GitHub: **Actions → Publicar web → Run workflow**. Al terminar, la web está en <https://choice-ag.github.io/solari-hub/>.
@@ -145,7 +147,7 @@ Lo que apunta el coach en sus pestañas del Excel es la base, y **la web no lo m
 
 Las estadísticas (Datos Scrims y Ligas, Matchups, Karkup, Tier Players, Meta) se siguen cambiando en el Excel. Sin puente, la web solo muestra, y la sección Replays permite **copiar las filas** para pegarlas a mano.
 
-En «Desde la web», cada fila es `ID / Cuándo / Quién / Tipo / Para / Fecha / Campo / Valor`. Tipos: `Serie` (cambio de una serie del Calendario: Para = rival y Fecha = fecha tal y como están en el Excel; Campo `Borrar` = quitada), `Resultado` (serie nueva), `Evento` (calendario), `Rival` (ficha), `Scouting` (apunte), `SoloQ` y `Disponibilidad`. Borrar una fila a mano en el Excel es lo mismo que deshacer ese cambio.
+En «Desde la web», cada fila es `ID / Cuándo / Quién / Tipo / Para / Fecha / Campo / Valor`. Tipos: `Serie` (cambio de una serie del Calendario: Para = rival y Fecha = fecha tal y como están en el Excel; Campo `Borrar` = quitada), `Resultado` (serie nueva; Campo = `formato | tipo`, por ejemplo `Fearless BO3 | Copa de Navidad`: el tipo y el formato son libres, y todo lo que no sea `Scrim` cuenta como competición), `Evento` (calendario), `Rival` (ficha), `Scouting` (apunte), `SoloQ` y `Disponibilidad`. Borrar una fila a mano en el Excel es lo mismo que deshacer ese cambio.
 
 Para ver qué saca de una replay sin abrir la web: `node test/replay.mjs "ruta\a\la\partida.rofl"`.
 

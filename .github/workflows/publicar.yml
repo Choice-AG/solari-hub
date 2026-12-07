@@ -48,7 +48,7 @@ jobs:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           BRIDGE_URL: ${{ secrets.BRIDGE_URL }}
           BRIDGE_TOKEN: ${{ secrets.BRIDGE_TOKEN }}
-          # SoloQ desde Riot (opcional)
+          # SoloQ y scouting de rivales desde Riot (opcional; el scouting solo necesita la clave)
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           RIOT_IDS: ${{ secrets.RIOT_IDS }}
           # Si la web publicada ya tiene estos datos, no se vuelve a publicar
