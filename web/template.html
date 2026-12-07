@@ -240,6 +240,13 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .foot { font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
 .note { font-size: .82rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .panel, .tile { transition: border-color .15s; } }
+/* Replays */
+.drop { display: grid; gap: 4px; place-items: center; text-align: center; padding: 28px 16px; border: 2px dashed var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.replay-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.replay-form label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
+.replay-form .search { max-width: none; flex: none; }
+.go-btn { border: 0; border-radius: 8px; padding: 8px 14px; background: var(--accent); color: var(--on-accent, #fff); font-weight: 600; cursor: pointer; font-size: .85rem; }
 /* Pantalla de contraseña */
 body.locked > :not(#gate) { display: none !important; }
 body:not(.locked) #gate { display: none; }
@@ -283,6 +290,7 @@ body:not(.locked) #gate { display: none; }
       <a href="#jugadores">Jugadores</a>
       <a href="#soloq">SoloQ</a>
       <a href="#disponibilidad">Disponibilidad</a>
+      <a href="#replays">Replays</a>
     </nav>
   </div>
 </header>
@@ -293,8 +301,12 @@ body:not(.locked) #gate { display: none; }
 
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
+/*__CHAMPIONS__*/
+const champName = champ;
+</script>
+<script>
 function startApp(D) {
-const { UPDATED, WARNINGS, SERIES, EVENTS, LKK, SCOUT, CHAMPS, MAPS_PLAYED, BANS, PICKTYPE, PLAYERS, KARKUP, TIER, SOLOQ, META, AVAIL } = D;
+const { REPLAYS = [], UPDATED, WARNINGS, SERIES, EVENTS, LKK, SCOUT, CHAMPS, MAPS_PLAYED, BANS, PICKTYPE, PLAYERS, KARKUP, TIER, SOLOQ, META, AVAIL } = D;
 const ROLES = { TOP: 'Top', JNG: 'Jungla', MID: 'Mid', ADC: 'ADC', SUP: 'Support' };
 const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const DOW_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -660,7 +672,9 @@ function renderAvail() {
 }
 
 /* ---------------- router ---------------- */
-const VIEWS = { inicio: renderHome, partidos: renderMatches, rivales: renderRivals, tier: renderTier, campeones: renderChamps, meta: renderMeta, jugadores: renderPlayers, soloq: renderSoloq, disponibilidad: renderAvail };
+/*__REPLAYS__*/
+
+const VIEWS = { replays: renderReplays, inicio: renderHome, partidos: renderMatches, rivales: renderRivals, tier: renderTier, campeones: renderChamps, meta: renderMeta, jugadores: renderPlayers, soloq: renderSoloq, disponibilidad: renderAvail };
 function route() {
   let r = location.hash.slice(1);
   if (!VIEWS[r]) r = 'inicio';

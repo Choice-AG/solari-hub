@@ -27,7 +27,7 @@ const ALIASES = {
   tf: 'Twisted Fate', tfate: 'Twisted Fate', asol: 'Aurelion Sol', mundo: 'Dr. Mundo', drmundo: 'Dr. Mundo',
   j4: 'Jarvan IV', jarvan: 'Jarvan IV', nunu: 'Nunu & Willump', renata: 'Renata Glasc', yi: 'Master Yi',
   drius: 'Darius', kz: "Kha'Zix", khazix: "Kha'Zix", kaisa: "Kai'Sa", cho: "Cho'Gath", reksai: "Rek'Sai",
-  belveth: "Bel'Veth", ksante: "K'Sante", velkoz: "Vel'Koz", kogmaw: "Kog'Maw", xin: 'Xin Zhao',
+  belveth: "Bel'Veth", monkeyking: 'Wukong', fiddlesticks: 'Fiddlesticks', ksante: "K'Sante", velkoz: "Vel'Koz", kogmaw: "Kog'Maw", xin: 'Xin Zhao',
 };
 
 export const normKey = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');

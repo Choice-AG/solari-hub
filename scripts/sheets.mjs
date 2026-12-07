@@ -4,7 +4,7 @@ import { createSign } from 'node:crypto';
 
 export const TABS = [
   'Calendario', 'Horarios semanales', 'Soloq', 'LKK', 'Rival LKK', 'ACE', 'Rival ACE', 'Scrims',
-  'Champ Pool', 'Meta Comp', 'Datos Scrims', 'Matchups', 'Datos Ligas', 'Karkup', 'Tier Players',
+  'Champ Pool', 'Meta Comp', 'Datos Scrims', 'Matchups', 'Datos Ligas', 'Karkup', 'Tier Players', 'Replays',
 ];
 const COLOR_TABS = { 'Horarios semanales': 'A1:L80' };
 

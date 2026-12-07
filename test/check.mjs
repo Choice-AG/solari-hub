@@ -24,14 +24,16 @@ try {
 
 if (/"SERIES"|Solari Purple/.test(html)) { console.error('ERROR: hay datos sin cifrar en el HTML'); process.exit(1); }
 
-const app = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('function startApp'));
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const app = scripts.find(s => s.includes('function startApp'));
+const champs = scripts.find(s => s.includes('const champName')); // lista de campeones que usan las replays
 const el = () => ({ innerHTML: '', textContent: '', setAttribute() {}, getAttribute: () => '#x', addEventListener() {} });
 globalThis.document = { querySelectorAll: () => [], getElementById: el, addEventListener() {}, querySelector: () => null };
 globalThis.window = { addEventListener() {}, scrollY: 0, scrollTo() {} };
 globalThis.location = { hash: '' };
 // startApp define VIEWS dentro; la ejecutamos con un gancho para sacar las vistas
 const hooked = app.replace(/\n}\s*$/, '\nreturn VIEWS;\n}');
-const VIEWS = new Function('D', `${hooked}\nreturn startApp(D);`)(D);
+const VIEWS = new Function('D', `${champs}\n${hooked}\nreturn startApp(D);`)(D);
 let bad = 0;
 for (const [k, f] of Object.entries(VIEWS)) {
   const out = f();

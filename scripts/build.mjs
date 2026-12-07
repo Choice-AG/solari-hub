@@ -48,7 +48,11 @@ const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k
 const b64 = u => Buffer.from(u).toString('base64');
 const payload = JSON.stringify({ v: 1, iter: ITERATIONS, salt: b64(salt), iv: b64(iv), ct: b64(ct) });
 
-const template = await readFile(new URL('web/template.html', root), 'utf8');
+// La página = plantilla + lector de replays + lista de campeones (para nombrar los de las replays)
+const champsJs = (await readFile(new URL('scripts/champions.mjs', root), 'utf8')).replace(/^export /gm, '');
+const replaysJs = await readFile(new URL('web/replays.js', root), 'utf8');
+const template = (await readFile(new URL('web/template.html', root), 'utf8'))
+  .replace('/*__CHAMPIONS__*/', () => champsJs).replace('/*__REPLAYS__*/', () => replaysJs);
 const html = template.replace('__PAYLOAD__', () => payload);
 
 // Huella de esta versión (sin la hora de lectura): si no cambia, no hace falta publicar.

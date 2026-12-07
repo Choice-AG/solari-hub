@@ -3,9 +3,9 @@
   "seasonStartMonth": 7,
   "players": [
     { "name": "Azazel", "short": "AZA", "role": "TOP", "lkk": "Azazel" },
-    { "name": "Nico", "short": "NICO", "role": "JNG", "lkk": "Nazck", "guess": true },
+    { "name": "Nico", "short": "NICO", "role": "JNG", "lkk": "Nazck" },
     { "name": "Sumi", "short": "SUMI", "role": "MID", "lkk": "Sumi" },
-    { "name": "Goi", "short": "GOI", "role": "ADC", "lkk": "Choice", "guess": true },
+    { "name": "Goi", "short": "GOI", "role": "ADC", "lkk": "Choice" },
     { "name": "Sergi", "short": "SERGI", "role": "SUP", "lkk": "KB Sergi" }
   ],
   "teamAliases": {

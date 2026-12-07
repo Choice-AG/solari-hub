@@ -458,16 +458,38 @@ export function makeParser(config, fetchedAt) {
     return { week: wm ? `Semana del ${wm[1]} al ${wm[2]}` : '', hours: hours || [], people };
   }
 
-  return { series, events, lkk, scout, champStats, matchups, tier, karkup, soloq, meta, avail };
+  // ---------- Replays (una fila por jugador y partida, pegada desde la web) ----------
+  function replays(g) {
+    const h = find(g, (v, r, c) => key(v) === 'partida' && (g[r] || []).some(x => key(x) === 'jugador'));
+    if (!h) return [];
+    const [r0] = h, head = (g[r0] || []).map(key);
+    const col = name => head.indexOf(key(name));
+    const C = Object.fromEntries(['Partida', 'Fecha', 'Rival', 'Tipo', 'Resultado', 'Duración', 'Equipo', 'Jugador', 'Rol', 'Campeón', 'K', 'M', 'A', 'CS', 'Oro', 'Daño', 'Visión'].map(n => [n, col(n)]));
+    const out = [];
+    for (let r = r0 + 1; r < g.length; r++) {
+      const v = n => C[n] < 0 ? '' : at(g, r, C[n]);
+      if (!v('Partida') || !v('Jugador')) continue;
+      const p = parseDate(v('Fecha'));
+      out.push({
+        id: v('Partida'), date: p ? iso(p.y, p.mo, p.d) : '', rival: team(v('Rival')).name, type: v('Tipo') || 'Scrim',
+        win: /^v|^w|gan/i.test(v('Resultado')), min: num(v('Duración')),
+        team: key(v('Equipo')) === key(config.team) ? 'us' : 'them', name: v('Jugador'), role: roleOf(v('Rol')), champ: champ(v('Campeón')),
+        k: num(v('K')) ?? 0, d: num(v('M')) ?? 0, a: num(v('A')) ?? 0, cs: num(v('CS')) ?? 0, gold: num(v('Oro')) ?? 0, dmg: num(v('Daño')) ?? 0, vis: num(v('Visión')) ?? 0,
+      });
+    }
+    return out;
+  }
+
+  return { series, events, lkk, scout, champStats, matchups, tier, karkup, soloq, meta, avail, replays };
 }
 
 // Junta todo. `sheet` = { fetchedAt, tabs: { nombre: filas[][] }, colors: { 'Horarios semanales': hex[][] } }
 export function parseSheet(sheet, config) {
   const P = makeParser(config, sheet.fetchedAt);
   const warnings = [];
-  const tab = name => {
+  const tab = (name, optional = false) => {
     const k = Object.keys(sheet.tabs).find(t => normKey(t) === normKey(name));
-    if (!k) warnings.push(`Falta la pestaña «${name}»`);
+    if (!k && !optional) warnings.push(`Falta la pestaña «${name}»`);
     return k ? sheet.tabs[k] : [];
   };
   const safe = (label, fn, fallback) => { try { return fn(); } catch (e) { warnings.push(`${label}: ${e.message}`); return fallback; } };
@@ -487,8 +509,10 @@ export function parseSheet(sheet, config) {
   const META = safe('Meta Comp', () => P.meta(tab('Meta Comp')), { patch: '', tiers: [], blind: {}, lists: [] });
   const AVAIL = safe('Horarios semanales', () => P.avail(tab('Horarios semanales'), sheet.colors?.['Horarios semanales']), { week: '', hours: [], people: [] });
 
+  const REPLAYS = safe('Replays', () => P.replays(tab('Replays', true)), []);
+
   return {
-    UPDATED: sheet.fetchedAt, WARNINGS: warnings,
+    UPDATED: sheet.fetchedAt, REPLAYS, WARNINGS: warnings,
     SERIES, EVENTS, LKK, SCOUT,
     CHAMPS: { scrims: scr.list, liga: lig.list }, MAPS_PLAYED: { scrims: scr.maps, liga: lig.maps },
     BANS: { scrims: scr.bans, liga: lig.bans },
