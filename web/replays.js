@@ -3,7 +3,10 @@
    en la pestaña «Replays» del Excel a través del puente (o los copia para pegarlos a mano). */
 const RIOT_POS = { TOP: 'TOP', JUNGLE: 'JNG', MIDDLE: 'MID', BOTTOM: 'ADC', UTILITY: 'SUP' };
 const ROLE_ORDER = ['TOP', 'JNG', 'MID', 'ADC', 'SUP'];
-const OUR_NAMES = new Set([...PLAYERS.flatMap(p => [p.lkk, p.name]), ...KARKUP.players.map(p => p[0])].filter(Boolean).map(norm));
+// Nombres de cuenta de cada jugador (config.json: lkk y accounts, para quien ha cambiado de cuenta)
+const ACCOUNT_OF = new Map(PLAYERS.flatMap(p => [p.lkk, p.name, ...(p.accounts || [])].filter(Boolean).map(a => [norm(a), p])));
+const OUR_NAMES = new Set([...ACCOUNT_OF.keys(), ...KARKUP.players.map(p => norm(p[0]))]);
+const playerOf = name => ACCOUNT_OF.get(norm(name))?.name || name;
 state.replays = []; state.replayErrors = [];
 
 // Busca el objeto JSON que empieza en `start` contando llaves (respetando las cadenas)
@@ -114,9 +117,11 @@ function renderReplays() {
     .sort((a, b) => b.date.localeCompare(a.date));
   const per = new Map();
   REPLAYS.filter(r => r.team === 'us').forEach(r => {
-    const o = per.get(r.name) || { name: r.name, role: r.role, g: 0, k: 0, d: 0, a: 0, cs: 0, dmg: 0, vis: 0, min: 0, champs: {} };
+    const who = playerOf(r.name);
+    const o = per.get(who) || { name: who, accounts: new Set(), role: r.role, g: 0, k: 0, d: 0, a: 0, cs: 0, dmg: 0, vis: 0, min: 0, champs: {} };
+    o.accounts.add(r.name);
     o.g++; o.k += r.k; o.d += r.d; o.a += r.a; o.cs += r.cs; o.dmg += r.dmg; o.vis += r.vis; o.min += r.min || 0;
-    o.champs[r.champ] = (o.champs[r.champ] || 0) + 1; per.set(r.name, o);
+    o.champs[r.champ] = (o.champs[r.champ] || 0) + 1; per.set(who, o);
   });
   const perRows = [...per.values()].sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
   const perMin = (v, m) => m ? fmt1(Math.round(v / m * 10) / 10) : '—';
@@ -138,7 +143,7 @@ function renderReplays() {
     </section>
     ${perRows.length ? `<section class="panel"><div class="panel-head"><h2>Medias por jugador</h2><span class="note">De las partidas de la pestaña «Replays»</span></div>
       <div class="scroll"><table><thead><tr><th>Jugador</th><th>Rol</th><th class="r">Partidas</th><th class="r">KDA</th><th class="r">CS/min</th><th class="r">Daño/min</th><th class="r">Visión/min</th><th>Más jugados</th></tr></thead><tbody>
-      ${perRows.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.role)}</td><td class="r num">${o.g}</td><td class="r num">${fmt1(Math.round((o.k + o.a) / Math.max(1, o.d) * 10) / 10)}</td>
+      ${perRows.map(o => `<tr><td title="Cuentas: ${esc([...o.accounts].join(', '))}">${esc(o.name)}</td><td>${esc(o.role)}</td><td class="r num">${o.g}</td><td class="r num">${fmt1(Math.round((o.k + o.a) / Math.max(1, o.d) * 10) / 10)}</td>
         <td class="r num">${perMin(o.cs, o.min)}</td><td class="r num">${o.min ? Math.round(o.dmg / o.min) : '—'}</td><td class="r num">${perMin(o.vis, o.min)}</td>
         <td>${Object.entries(o.champs).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, n]) => `${champ(c)} <span class="muted num">${n}</span>`).join(' ')}</td></tr>`).join('')}
       </tbody></table></div></section>` : ''}`;

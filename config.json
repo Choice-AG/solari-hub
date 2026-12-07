@@ -6,7 +6,7 @@
     { "name": "Nico", "short": "NICO", "role": "JNG", "lkk": "Nazck" },
     { "name": "Sumi", "short": "SUMI", "role": "MID", "lkk": "Sumi" },
     { "name": "Goi", "short": "GOI", "role": "ADC", "lkk": "Choice" },
-    { "name": "Sergi", "short": "SERGI", "role": "SUP", "lkk": "KB Sergi" }
+    { "name": "Sergi", "short": "SERGI", "role": "SUP", "lkk": "KB Sergi", "accounts": ["Shawn frost"] }
   ],
   "teamAliases": {
     "Monst3rx": "Monsterx",
