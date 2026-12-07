@@ -540,7 +540,7 @@ function scoutWebBlock(t) {
 }
 function otherScoutPanel() {
   const others = WEB.filter(w => w.type === 'Scouting' && ![...SCOUT, ...OPGG].some(t => sameTeam(t.name, w.para)));
-  if (!others.length && !BRIDGE) return '';
+  if (!others.length) return ''; // el botón para apuntar de otro rival va en «Contra quién hemos jugado»
   const byRival = others.reduce((m, w) => m.set(w.para, [...(m.get(w.para) || []), w]), new Map());
   return `<section class="panel"><div class="panel-head"><h2>Apuntes de otros rivales</h2>${BRIDGE ? '<button class="ghost" data-act="addnote">+ Apunte</button>' : ''}</div>
     ${byRival.size ? [...byRival].map(([r, list]) => `<div class="web-block"><h3>${esc(r)}</h3>${webNotes(list)}</div>`).join('') : '<p class="note">De equipos que aún no tienen ficha en el Excel.</p>'}</section>`;

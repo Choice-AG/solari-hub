@@ -6,7 +6,7 @@
 <title>Solari eSports Hub</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://api.fontshare.com; font-src https://cdn.fontshare.com; img-src data: https://ddragon.leagueoflegends.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://api.fontshare.com; font-src https://cdn.fontshare.com; img-src data: https://ddragon.leagueoflegends.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.github.com; base-uri 'none'; form-action 'none'">
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700,501,601,701&display=swap">
 <style>
@@ -237,6 +237,13 @@ details.scout:not([open]) { gap: 0; }
 .avail { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 3px; font-size: .8rem; }
 .avail .h { color: var(--muted); font-weight: 600; text-align: center; padding: 2px 0; }
 .avail .t { color: var(--muted); padding-right: 4px; display: flex; align-items: center; }
+.av-top { grid-template-columns: minmax(0, 760px) minmax(0, 1fr); align-items: start; }
+@media (max-width: 900px) { .av-top { grid-template-columns: minmax(0, 1fr); } }
+.av-best { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.av-best li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 12px; border-radius: 8px; background: var(--surface-2); }
+.av-best li.all { background: var(--win-soft); }
+.av-best li b:first-child { text-transform: capitalize; }
+.av-best .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .avail .c { border-radius: 4px; min-height: 22px; display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .c.g { background: var(--win-soft); color: var(--win); }
 .c.r { background: var(--loss-soft); color: var(--loss); }
@@ -266,6 +273,9 @@ details.scout:not([open]) { gap: 0; }
 .pool .cell { min-height: 54px; border: 1px dashed var(--line); background: none; border-radius: 8px; display: grid; place-items: center; color: var(--muted); font-size: .75rem; }
 /* soloq */
 .sq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.sq-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+@media (min-width: 1200px) { .sq-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sq table th, .sq table td { padding-inline: 6px; }
 .goal { display: grid; gap: 4px; }
 .goal .bar { height: 8px; }
 .goal .bar i { background: var(--accent); }
@@ -619,6 +629,7 @@ dialog.drawer { background: #0f0f0f; border-left: 1px solid rgba(255,255,255,.1)
 .rv-tab .form { min-height: 22px; align-items: center; }
 .rv-tab.opgg:not(.on) { background: rgba(17,17,17,.6); border-style: dashed; }
 .rv-tab.opgg .rv-tab-name { font-size: 1.05rem; }
+@media (min-width: 721px) { .rv-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); overflow: visible; } }
 .rv .rv-src { margin: 0 0 14px; }
 .rv-role.alt { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .rv-next { display: inline-block; background: var(--accent); color: var(--on-accent); padding: 1px 7px; border-radius: 4px; font-style: italic; margin-right: 8px; transform: skewX(-10deg); }
@@ -887,7 +898,8 @@ function renderHome() {
         <div class="when">${esc(fmtLong(next.date))} · ${esc(next.time)}</div>
         <div class="vs"><small>vs</small>${esc(next.rival)}</div>
         <div class="controls"><span class="chip comp">${esc(next.comp)} · ${esc(next.round)}</span>
-          <span class="note">${hist.length ? `Historial: ${hist.map(s => `${s.us}-${s.them}`).join(', ')}` : 'Primer enfrentamiento'}${mentions.length ? ' · ' + esc(mentions.join(' · ')) : ''}</span></div>
+          <span class="note">${hist.length ? `Historial: ${hist.map(s => `${s.us}-${s.them}`).join(', ')}` : 'Primer enfrentamiento'}${mentions.length ? ' · ' + esc(mentions.join(' · ')) : ''}</span>
+          <button class="ghost" data-act="go" data-to="rivales">${[...SCOUT, ...OPGG].some(t => sameTeam(t.name, next.rival)) ? 'Ver ficha del rival' : 'Ver rivales'} →</button></div>
       </div>
       <div class="count"><span class="eyebrow">Falta</span><b>${esc(relDay(next.date))}</b></div>
     </section>`;
@@ -1084,6 +1096,7 @@ function renderRivals() {
   };
   const card = !cur ? '' : cur.riotOnly ? opggCard(cur) : (() => {
     const t = cur, ti = SCOUT.indexOf(t), hist = h2h(t.name), o = summarize(hist);
+    const results = t.results.filter(r => r[1] || r[2]);
     const max = Math.max(1, ...t.players.flatMap(p => p.main.map(m => m[1])));
     const lanes = t.players.map(p => {
       const more = [...new Set(p.more)].filter(c => !p.main.some(m => norm(m[0]) === norm(c)));
@@ -1091,7 +1104,7 @@ function renderRivals() {
         <header><span class="rv-role">${ROLES[p.role]}</span><div>${p.ign ? `<b>${esc(p.ign)}</b>` : ''}${p.rank ? `<small title="Lo que pone el Excel">${esc(p.rank)}</small>` : ''}</div></header>
         ${p.riot ? riotBlock(p.riot) : ''}
         ${p.riot && p.main.length ? '<span class="eyebrow rv-sub">Según el Excel</span>' : ''}
-        ${p.main.length ? `<div class="rv-mains">${p.main.map(([c, n]) => `<div class="main">${champ(c)}<div class="bar"><i style="width:${n / max * 100}%"></i></div><span class="num r" title="Partidas">${n}</span></div>`).join('')}</div>` : '<p class="note">Sin campeones apuntados como «más jugados».</p>'}
+        ${p.main.length ? `<div class="rv-mains">${p.main.map(([c, n]) => `<div class="main">${champ(c)}<div class="bar"><i style="width:${n ? n / max * 100 : 0}%"></i></div><span class="num r" title="Partidas">${n ?? ''}</span></div>`).join('')}</div>` : '<p class="note">Sin campeones apuntados como «más jugados».</p>'}
         ${more.length ? `<div class="rv-more"><span class="eyebrow">También</span><div class="chips">${more.map(c => cchip(c)).join('')}</div></div>` : ''}
       </article>`;
     }).join('');
@@ -1107,7 +1120,7 @@ function renderRivals() {
         <div class="rv-stat"><span class="eyebrow">Elo medio</span><b>${esc(t.elo || '—')}</b>
           ${t.riot?.elo ? `<small class="rv-riot-elo"><span class="src riot">Riot</span> ${esc(t.riot.elo.label)} <span class="muted">(${t.riot.elo.n} cuentas)</span></small>` : ''}</div>
         <div class="rv-stat"><span class="eyebrow">Bans</span>${t.bans.length ? `<div class="chips">${t.bans.map(b => cchip(b)).join('')}</div>` : '<b>—</b>'}</div>
-        ${t.results.length ? `<div class="rv-stat wide"><span class="eyebrow">Sus resultados</span><ul class="rv-res">${t.results.map(r => `<li><span class="muted">${esc(r[0])}</span><b>${esc(r[1])}</b><span>vs ${esc(r[2])}</span></li>`).join('')}</ul></div>` : ''}
+        ${results.length ? `<div class="rv-stat wide"><span class="eyebrow">Sus resultados</span><ul class="rv-res">${results.map(r => `<li><span class="muted">${esc(r[0])}</span><b>${esc(r[1])}</b><span>vs ${esc(r[2])}</span></li>`).join('')}</ul></div>` : ''}
         ${t.notes.length ? `<div class="rv-stat wide"><span class="eyebrow">Otros apuntes</span><div class="chips">${t.notes.map(n => cchip(n)).join('')}</div></div>` : ''}
       </div>
       <div class="rv-lanes">${lanes}</div>
@@ -1120,7 +1133,7 @@ function renderRivals() {
   return `<div class="head"><div><span class="eyebrow">${SCOUT.length} fichas de scouting${OPGG.length ? ` · ${OPGG.length} equipos más con op.gg` : ''} · ${rows.length} equipos contra los que hemos jugado</span><h1>Rivales</h1></div></div>
     ${noCard}${picker}${card}
     ${otherScoutPanel()}${champList()}
-    <section class="panel"><div class="panel-head"><h2>Contra quién hemos jugado</h2><span class="note">Pulsa un equipo para ver sus series</span></div>
+    <section class="panel"><div class="panel-head"><h2>Contra quién hemos jugado</h2><div class="chips"><span class="note">Pulsa un equipo para ver sus series</span>${BRIDGE ? '<button class="ghost" data-act="addnote">+ Apunte de otro rival</button>' : ''}</div></div>
       <div class="scroll"><table><thead><tr><th>Equipo</th><th class="hide-sm">Forma</th><th class="r">Series</th><th class="r">V-E-D</th><th class="r hide-sm">Mapas</th><th>% mapas</th><th class="hide-sm">Último</th></tr></thead><tbody>${table}</tbody></table></div></section>`;
 }
 
@@ -1281,7 +1294,7 @@ function renderSoloq() {
   const weekTxt = esc(SOLOQ.week.replace(/^S/, 's'));
   return `${SOLOQ.source === 'riot' ? `<p class="note" style="margin:0">Ranked solo/dúo de la <b>${weekTxt}</b>, directamente de Riot · se actualiza sola cada media hora · ${tot} partidas entre los cinco${SOLOQ.target ? `; el objetivo es ${SOLOQ.target} por cabeza` : ''}${pencil('edtarget', '', 'Cambiar el objetivo')}.</p>`
     : `<div class="alert"><b>Datos de la ${weekTxt}</b>, la última que hay apuntada en la hoja. ${tot} partidas entre los cinco${SOLOQ.target ? `; el objetivo es ${SOLOQ.target} por cabeza` : ''}${pencil('edtarget', '', 'Cambiar el objetivo')}.</div>`}
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); align-items:start">${cards}</div>`;
+    <div class="grid sq-grid">${cards}</div>`;
 }
 
 /* ---------------- DISPONIBILIDAD ---------------- */
@@ -1298,12 +1311,26 @@ function renderAvail() {
       team += `<div class="c ${all ? 'g' : yes.length ? 'p' : 'r'}" title="${esc(yes.join(', ') || 'Nadie')}">${yes.length}/${AVAIL.people.length}</div>`;
     }
   });
-  const each = AVAIL.people.map(p => availCard(p, head)).join('');
+  const each = AVAIL.people.filter(p => p[1] || state.avEdit?.name === p[0]).map(p => availCard(p, head)).join('');
+  // Mejores huecos: franjas seguidas del mismo día en las que pueden los mismos (de los que han rellenado); primero donde más pueden y más largas
+  const DAY_LONG = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  const endOf = h => { const [hh, mm = '00'] = String(h).split(':'); return `${String((+hh + 1) % 24).padStart(2, '0')}:${mm}`; };
+  const runs = [];
+  days.forEach((_, di) => AVAIL.hours.forEach((h, hi) => {
+    const yes = filled.filter(p => p[1][hi][di] === 'g'), key = yes.map(p => p[0]).join('|'), prev = runs[runs.length - 1];
+    if (!yes.length) return;
+    if (prev && prev.di === di && prev.last === hi - 1 && prev.key === key) { prev.last = hi; prev.to = endOf(h); }
+    else runs.push({ di, key, yes, from: h, to: endOf(h), first: hi, last: hi });
+  }));
+  const best = runs.sort((x, y) => y.yes.length - x.yes.length || (y.last - y.first) - (x.last - x.first) || x.di - y.di || x.first - y.first).slice(0, 7);
+  const bestHtml = best.length ? `<section class="panel"><div class="panel-head"><h2>Mejores huecos</h2><span class="note">Franjas en las que más pueden</span></div>
+    <ol class="av-best">${best.map(s => { const no = filled.filter(p => !s.yes.includes(p)).map(p => p[0]);
+      return `<li class="${no.length ? '' : 'all'}"><span><b>${DAY_LONG[s.di]}</b> ${esc(s.from)}–${esc(s.to)}</span><span class="note">${no.length ? 'no puede ' + esc(no.join(', ')) : ''}</span><b class="num">${s.yes.length}/${AVAIL.people.length}</b></li>`; }).join('')}</ol></section>` : '';
   const missing = AVAIL.people.filter(p => !p[1]).map(p => p[0]);
   return `<div class="head"><div><span class="eyebrow">${esc(AVAIL.week)}</span><h1>Disponibilidad</h1></div>
     <div class="legend"><span><i style="background:var(--win-soft)"></i>Pueden todos</span><span><i style="background:var(--accent-soft)"></i>Algunos</span><span><i style="background:var(--loss-soft)"></i>Nadie / no puede</span><span><i style="background:var(--surface-2)"></i>Sin rellenar</span></div></div>
-    ${missing.length ? `<div class="alert"><b>Faltan por rellenar:</b> ${missing.map(esc).join(' y ')}. Hasta entonces, el cuadro del equipo solo cuenta a los otros ${filled.length}.</div>` : ''}
-    <section class="panel"><div class="panel-head"><h2>Cuándo podemos todos</h2><span class="note">Cuántos pueden de los ${AVAIL.people.length} · en verde, pueden todos los que han rellenado</span></div><div class="avail" style="max-width:720px">${team}</div></section>
+    ${missing.length ? `<div class="alert"><b>Faltan por rellenar:</b> ${missing.map(esc).join(' y ')}. Hasta entonces, el cuadro del equipo solo cuenta a los otros ${filled.length}.${BRIDGE && AVAIL.hours.length ? missing.filter(m => state.avEdit?.name !== m).map(m => ` <button class="ghost" data-act="avedit" data-name="${esc(m)}">Rellenar ${esc(m)}</button>`).join('') : ''}</div>` : ''}
+    <div class="grid av-top"><section class="panel"><div class="panel-head"><h2>Cuándo podemos todos</h2><span class="note">Cuántos pueden de los ${AVAIL.people.length} · en verde, pueden todos los que han rellenado</span></div><div class="avail">${team}</div></section>${bestHtml}</div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); align-items:start">${each}</div>`;
 }
 
