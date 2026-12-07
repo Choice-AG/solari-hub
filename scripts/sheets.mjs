@@ -35,8 +35,15 @@ export async function fetchSheet(spreadsheetId, credsJson) {
   if (!credsJson) throw new Error('Falta GOOGLE_SERVICE_ACCOUNT (el JSON de la cuenta de servicio).');
   const creds = JSON.parse(credsJson);
   const token = await accessToken(creds);
+  // Si Google falla un momento (429 o 5xx), se reintenta hasta 4 veces esperando cada vez más (5, 10, 20, 40 s)
   const api = async path => {
-    const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}${path}`, { headers: { authorization: `Bearer ${token}` } });
+    let res;
+    for (let tries = 0; ; tries++) {
+      res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}${path}`, { headers: { authorization: `Bearer ${token}` } });
+      if (!(res.status === 429 || res.status >= 500) || tries >= 4) break;
+      console.warn(`Google responde ${res.status} al leer el Excel: lo vuelvo a intentar.`);
+      await new Promise(r => setTimeout(r, 5000 * 2 ** tries));
+    }
     if (res.status === 403 || res.status === 404) throw new Error(`Sin acceso al Excel (${res.status}). ¿Está compartido con ${creds.client_email} como lector?`);
     if (!res.ok) throw new Error(`Error leyendo el Excel (${res.status}): ${await res.text()}`);
     return res.json();
