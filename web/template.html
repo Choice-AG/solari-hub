@@ -273,7 +273,7 @@ table.gboard td small, .gboard .who small { display: block; font-size: .72rem; c
 .items { display: inline-flex; gap: 2px; align-items: center; white-space: nowrap; }
 .it { width: 24px; height: 24px; border-radius: 5px; display: inline-block; background: var(--surface-2); vertical-align: middle; }
 .trinket { margin-left: 4px; } .trinket .it { border-radius: 50%; }
-.empty { opacity: .6; }
+.it.empty, .sp.empty, .rn.empty { opacity: .6; }
 .dmg { min-width: 90px; font-size: .85rem; }
 .dmg .bar { margin-top: 3px; height: 5px; }
 .dmg .bar i, .gbar.mine .bar i { background: var(--accent); }
@@ -285,7 +285,11 @@ table.gboard td small, .gboard .who small { display: block; font-size: .72rem; c
 .gbar .bar { height: 8px; }
 .gbar:nth-child(7) { margin-top: 6px; }
 .gbar .num { text-align: right; color: var(--muted); }
-tr.split td { border-top: 2px solid var(--line); }
+tr.rival-start td { border-top: 2px solid var(--muted); }
+td.nowrap { white-space: nowrap; }
+.named { display: grid; gap: 3px; white-space: nowrap; font-size: .82rem; }
+.named > span { display: flex; align-items: center; gap: 6px; }
+.named .sp, .named .rn { width: 18px; height: 18px; flex: none; }
 tr.clickable { cursor: pointer; }
 tr.clickable:hover td, tr.clickable.open td { background: var(--surface-2); }
 tr.clickable td:nth-child(6) { white-space: nowrap; }
