@@ -666,6 +666,80 @@ dialog.drawer { background: #0f0f0f; border-left: 1px solid rgba(255,255,255,.1)
   .rv-stat.wide { grid-column: 1 / -1; }
   .rv-stat > b { font-size: 1.1rem; }
 }
+
+/* ================= PARTIDOS: resumen y filas de serie al estilo del Invitational ================= */
+#mlist { display: grid; gap: 26px; }
+.msum .big small { margin-left: 2px; }
+.m-W { color: var(--win); } .m-L { color: var(--loss); } .m-D { color: #bdbdbd; }
+.msum .form { margin-top: 4px; flex-wrap: wrap; gap: 4px; }
+.mgroup { display: grid; gap: 10px; }
+.mmonth { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px 8px; border-bottom: 1px solid var(--accent-line); }
+.mmonth h3 { margin: 0; font-size: 1.35rem; font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; color: var(--accent); }
+.mmonth span { color: var(--muted); font-size: .85rem; }
+.mmonth b { color: #fff; }
+.mlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mrow { display: grid; grid-template-columns: 52px 96px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 10px 14px 10px 10px; border-radius: 14px;
+  background: rgba(17,17,17,.88); border: 1px solid rgba(255,255,255,.07); border-left: 3px solid var(--draw); transition: border-color .15s, transform .15s; }
+.mrow:hover { border-color: rgba(255,255,255,.18); transform: translateX(2px); }
+.mrow.r-W { border-left-color: var(--win); }
+.mrow.r-L { border-left-color: var(--loss); }
+.mdate { display: grid; justify-items: center; line-height: 1; }
+.mdate b { font-size: 1.5rem; font-weight: 700; font-style: italic; }
+.mdate small { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; margin-top: 3px; }
+.mscore { display: grid; place-items: center; height: 44px; border-radius: 6px; transform: skewX(-10deg); background: #5c5c5c; color: #fff; }
+.mscore span { transform: skewX(10deg); font-size: 1.45rem; font-weight: 700; font-style: italic; letter-spacing: -.02em; }
+.mscore i { opacity: .55; padding: 0 3px; }
+.r-W .mscore { background: var(--win); color: #04130d; }
+.r-L .mscore { background: var(--loss); color: #1a0307; }
+.mriv { display: grid; gap: 5px; min-width: 0; }
+.mname { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
+  font-size: 1.1rem; font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; color: #fff; }
+.mname:hover { color: var(--accent); }
+.mmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .8rem; }
+.mnote { margin: 0; font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mend { display: flex; align-items: center; }
+@media (max-width: 560px) {
+  .mrow { grid-template-columns: 40px 70px minmax(0, 1fr) auto; gap: 10px; padding: 8px 10px 8px 6px; }
+  .mdate b { font-size: 1.2rem; }
+  .mscore { height: 38px; }
+  .mscore span { font-size: 1.15rem; }
+  .mname { font-size: .95rem; }
+  .mmonth h3 { font-size: 1.1rem; }
+}
+
+/* ================= JUGADORES: una fila grande por jugador ================= */
+.pls { display: grid; gap: 14px; }
+.panel.pl { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1.05fr) minmax(0, 1.4fr); gap: 18px 28px; align-items: center; padding: 0; overflow: hidden; }
+.pl-id { position: relative; isolation: isolate; overflow: hidden; align-self: stretch; display: grid; align-content: center; gap: 8px; padding: 22px 20px;
+  background: radial-gradient(320px 200px at 0% 0%, rgba(124,58,237,.30), transparent 70%), linear-gradient(110deg, rgba(233,255,31,.08), transparent 70%);
+  border-right: 1px solid rgba(255,255,255,.07); }
+.pl-id::after { content: attr(data-role); position: absolute; right: -6px; bottom: -.22em; z-index: -1; pointer-events: none;
+  font-size: 5.2rem; font-weight: 700; font-style: italic; line-height: 1; letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.09); }
+.pl-id .rv-role { justify-self: start; }
+.pl-name { font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: -.03em; line-height: .95; overflow-wrap: anywhere; }
+.pl-id .note { font-size: .8rem; }
+.pl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; padding: 18px 0; }
+.pl-stat { display: grid; gap: 6px; align-content: start; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid var(--accent-line); }
+.pl-stat > b { font-size: 1.9rem; font-weight: 700; font-style: italic; letter-spacing: -.02em; line-height: 1; }
+.pl-stat > b small { font-size: .45em; color: var(--muted); font-style: normal; letter-spacing: .04em; }
+.pl-stat .bar { height: 4px; }
+.pl-stat .bar i { background: var(--accent); }
+.pl-stat > small { color: var(--muted); font-size: .76rem; line-height: 1.3; }
+.pl-stat.lkk { border-color: rgba(255,255,255,.1); }
+.pl-champs { display: grid; gap: 12px; padding: 18px 22px 18px 0; }
+.pl-champs > div { display: grid; gap: 6px; }
+@media (max-width: 1000px) {
+  .panel.pl { grid-template-columns: minmax(160px, 210px) minmax(0, 1fr); }
+  .pl-champs { grid-column: 1 / -1; padding: 0 20px 20px; }
+  .pl-stats { padding-right: 20px; }
+}
+@media (max-width: 620px) {
+  .panel.pl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pl-id { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.07); padding: 18px 16px; }
+  .pl-stats { padding: 14px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pl-stat.lkk { grid-column: 1 / -1; }
+  .pl-champs { padding: 0 16px 18px; }
+}
 </style>
 </head>
 <body class="locked">
@@ -874,23 +948,42 @@ function renderMatches() {
     <div class="controls"><div class="seg" role="group" aria-label="Tipo">${seg}</div>
     <input id="q" class="search" type="search" placeholder="Buscar rival o competición" value="${esc(state.q)}" aria-label="Buscar rival">
     ${BRIDGE ? '<button class="go-btn" data-act="addserie" style="margin-left:auto">+ Apuntar una serie</button>' : ''}</div>
-    <section class="panel" id="mlist">${matchList()}</section>`;
+    <div id="mlist">${matchList()}</div>`;
 }
 function matchList() {
   const list = filteredSeries().sort(byDate).reverse();
   if (!list.length) return `<p class="muted">No hay series con ese filtro. <button class="linkbtn" data-act="clear">Quitar filtros</button></p>`;
   const o = summarize(list);
-  let month = '', rows = '';
+  // Racha: cuántas series seguidas con el mismo resultado, desde la más reciente
+  const streak = (() => { const r0 = res(list[0]); let n = 0; while (n < list.length && res(list[n]) === r0) n++; return { r: r0, n }; })();
+  const STREAK = { W: ['victoria', 'victorias'], L: ['derrota', 'derrotas'], D: ['empate', 'empates'] };
+  const sum = `<div class="tiles msum">
+    <div class="tile"><span class="eyebrow">Series</span><div class="big num">${o.n}</div><div class="wdl num"><span><b>${o.W}</b> V</span><span><b>${o.D}</b> E</span><span><b>${o.L}</b> D</span></div>${wdlBar(o)}</div>
+    <div class="tile"><span class="eyebrow">Series ganadas</span><div class="big num">${o.wr}%</div><span class="note">${o.W} de ${o.n}</span></div>
+    <div class="tile"><span class="eyebrow">Mapas</span><div class="big num">${o.mw}<small>-${o.ml}</small></div><span class="note">${o.mwr}% de mapas ganados</span></div>
+    <div class="tile"><span class="eyebrow">Racha</span><div class="big num m-${streak.r}">${streak.n}<small>${STREAK[streak.r][streak.n === 1 ? 0 : 1]}</small></div>
+      <div class="form">${list.slice(0, 10).reverse().map(s => `<span title="${esc(fmtShort(s.d))} · ${esc(s.r)} ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div></div>
+  </div>`;
+  // Agrupadas por mes; cada serie en una fila al estilo de los partidos del Invitational
+  const groups = [];
   for (const s of list) {
     const d = parse(s.d), mk = `${MON_LONG[d.getMonth()]} ${d.getFullYear()}`;
-    if (mk !== month) { month = mk; rows += `<tr class="month-row"><td colspan="4">${mk}</td></tr>`; }
-    const flags = [s.comp ? `<span class="chip comp">${s.comp}</span>` : '', s.web ? webBadge(s.web, 'nueva') : editBadge(s.edits)].join(' ');
-    rows += `<tr${s.note ? ` title="${esc(s.note)}"` : ''}><td class="num" style="white-space:nowrap">${esc(fmtShort(s.d))}</td>
-      <td><button class="linkbtn" data-act="rival" data-name="${esc(s.r)}">${esc(s.r)}</button> <span class="cc hide-sm">${s.c}</span> ${flags}</td>
-      <td class="muted hide-sm">${s.f}</td><td class="r" style="white-space:nowrap"><span class="score num">${s.us}-${s.them}</span> ${pill(res(s))}${pencil('edserie', `data-i="${SERIES.indexOf(s)}"`, 'Cambiar esta serie')}</td></tr>`;
+    if (!groups.length || groups[groups.length - 1].mk !== mk) groups.push({ mk, list: [] });
+    groups[groups.length - 1].list.push(s);
   }
-  return `<div class="panel-head"><h2>${list.length} series</h2><div class="wdl num"><span><b>${o.W}</b> V</span><span><b>${o.D}</b> E</span><span><b>${o.L}</b> D</span><span>Mapas <b>${o.mw}-${o.ml}</b> (${o.mwr}%)</span></div></div>
-    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th class="hide-sm">Formato</th><th class="r">Resultado</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const row = s => {
+    const d = parse(s.d), r = res(s);
+    const flags = [s.comp ? `<span class="chip comp">${s.comp}</span>` : '<span class="chip">Scrim</span>', s.f ? `<span class="muted">${esc(s.f)}</span>` : '', s.c ? `<span class="cc">${s.c}</span>` : '', s.web ? webBadge(s.web, 'nueva') : editBadge(s.edits)].filter(Boolean).join('');
+    return `<li class="mrow r-${r}"${s.note ? ` title="${esc(s.note)}"` : ''}>
+      <div class="mdate"><b class="num">${d.getDate()}</b><small>${DOW[d.getDay()]}</small></div>
+      <div class="mscore num" title="${RES_LONG[r]}"><span>${s.us}<i>-</i>${s.them}</span></div>
+      <div class="mriv"><button class="linkbtn mname" data-act="rival" data-name="${esc(s.r)}">${esc(s.r)}</button><div class="mmeta">${flags}</div>${s.note ? `<p class="mnote">${esc(s.note)}</p>` : ''}</div>
+      <div class="mend">${pencil('edserie', `data-i="${SERIES.indexOf(s)}"`, 'Cambiar esta serie')}</div></li>`;
+  };
+  const months = groups.map(g => { const m = summarize(g.list); return `<section class="mgroup">
+    <header class="mmonth"><h3>${g.mk}</h3><span class="num">${m.n} series · <b>${m.W}-${m.D}-${m.L}</b></span></header>
+    <ol class="mlist">${g.list.map(row).join('')}</ol></section>`; }).join('');
+  return `${sum}${months}`;
 }
 
 /* ---------------- RIVALES ---------------- */
@@ -1006,21 +1099,29 @@ function renderPlayers() {
   if (sub === 'lkk') return top + renderTier();
   if (sub === 'soloq') return top + renderSoloq();
   const chips = (list, cls) => list.length ? `<div class="chips">${list.map(c => `${cchip(c, cls)}`).join('')}</div>` : '<span class="muted" style="font-size:.85rem">Nada apuntado</span>';
+  // Una fila por jugador: quién es, cómo le va en blind y en counter (y en la LKK), y con qué campeones
+  const stat = (label, w, n, of) => { const p = pct(w, n); return `<div class="pl-stat"><span class="eyebrow">${label}</span>
+    <b class="num">${p == null ? '—' : p + '%'}</b><div class="bar"><i style="width:${p || 0}%"></i></div>
+    <small class="num">${n ? `${w} de ${n} · ${pct(n, of)}% de sus mapas` : 'Sin mapas'}</small></div>`; };
   const cards = PLAYERS.map(p => {
     const g = p.bp[0] + p.cp[0];
-    return `<section class="panel pcard"><div class="pcard-head"><div class="badge">${p.role}</div><div><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]}${p.lkk && norm(p.lkk) !== norm(p.name) ? ` · en la LKK, ${esc(p.lkk)}` : ''} · ${p.unique} campeones en ${g} mapas</span></div></div>
-      <div class="split"><div><span class="eyebrow">En blind</span><b class="num">${pct(p.bp[1], p.bp[0])}%</b><span class="note num">${p.bp[1]} de ${p.bp[0]} · ${pct(p.bp[0], g)}% de sus mapas</span></div>
-        <div><span class="eyebrow">En counter</span><b class="num">${pct(p.cp[1], p.cp[0])}%</b><span class="note num">${p.cp[1]} de ${p.cp[0]} · ${pct(p.cp[0], g)}% de sus mapas</span></div></div>
-      <div style="display:grid; gap:6px"><span class="eyebrow">Mejores en blind</span>${chips(p.bestBP, 'good')}</div>
-      <div style="display:grid; gap:6px"><span class="eyebrow">Mejores en counter</span>${chips(p.bestCP, 'good')}</div>
-      ${p.avoidBP.length || p.avoidCP.length ? `<div style="display:grid; gap:6px"><span class="eyebrow">Mejor evitar</span>${chips([...p.avoidBP.map(c => c + ' en blind'), ...p.avoidCP.map(c => c + ' en counter')], 'bad')}</div>` : ''}
-      ${(() => { const t = TIER.find(x => x[1] === p.lkk); return t ? `<div class="note">En la LKK: KDA <b>${t[7].toFixed(2)}</b> · KP ${Math.round(t[8])}% · ${Math.round(t[10])} daño/min · ${t[2]} mapas</div>` : ''; })()}
+    const t = TIER.find(x => x[1] === p.lkk);
+    return `<section class="panel pl">
+      <div class="pl-id" data-role="${p.role}"><span class="rv-role">${ROLES[p.role]}</span><h2 class="pl-name">${esc(p.name)}</h2>
+        <span class="note">${p.lkk && norm(p.lkk) !== norm(p.name) ? `En la LKK, ${esc(p.lkk)} · ` : ''}${p.unique} campeones en ${g} mapas</span></div>
+      <div class="pl-stats">${stat('En blind', p.bp[1], p.bp[0], g)}${stat('En counter', p.cp[1], p.cp[0], g)}
+        ${t ? `<div class="pl-stat lkk"><span class="eyebrow">En la LKK</span><b class="num">${t[7].toFixed(2)}<small> KDA</small></b><small class="num">KP ${Math.round(t[8])}% · ${Math.round(t[10])} daño/min · ${t[2]} mapas</small></div>` : ''}</div>
+      <div class="pl-champs">
+        <div><span class="eyebrow">Mejores en blind</span>${chips(p.bestBP, 'good')}</div>
+        <div><span class="eyebrow">Mejores en counter</span>${chips(p.bestCP, 'good')}</div>
+        ${p.avoidBP.length || p.avoidCP.length ? `<div><span class="eyebrow">Mejor evitar</span>${chips([...p.avoidBP.map(c => c + ' en blind'), ...p.avoidCP.map(c => c + ' en counter')], 'bad')}</div>` : ''}
+      </div>
     </section>`;
   }).join('');
 
   return `${top}
     <p class="note" style="margin:0">Liga y scrims: ${MAPS_PLAYED.scrims + MAPS_PLAYED.liga} mapas</p>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); align-items:start">${cards}</div>`;
+    <div class="pls">${cards}</div>`;
 }
 // Cada mapa de la LKK con el K/M/A de cada uno
 function karkupPanel() {
