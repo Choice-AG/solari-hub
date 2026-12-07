@@ -11,7 +11,7 @@ const types = { html: 'text/html; charset=utf-8', txt: 'text/plain; charset=utf-
 const STORE = new URL('../.cache/puente.json', import.meta.url);
 // Las cabeceras se leen de puente/puente.gs, para que el puente de prueba no se quede atrás
 const gs = await readFile(new URL('../puente/puente.gs', import.meta.url), 'utf8');
-const constant = name => new Function(`${gs.match(new RegExp(`^const ${name} = [\\s\\S]*?;$`, 'm'))[0]} return ${name};`)();
+const constant = name => new Function(`${gs.match(new RegExp(`^const ${name} = [\\s\\S]*?;\\r?$`, 'm'))[0]} return ${name};`)();
 const TABS = constant('TABS'), ID_COL = constant('ID_COL'), THOUSANDS = constant('THOUSANDS'), VERSION = constant('VERSION');
 // Como en el Excel: miles con punto en esas columnas y coma decimal en el resto
 const shown = (v, col) => typeof v !== 'number' ? String(v ?? '').slice(0, 2000)
