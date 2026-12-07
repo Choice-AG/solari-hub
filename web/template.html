@@ -629,6 +629,43 @@ dialog.drawer { background: #0f0f0f; border-left: 1px solid rgba(255,255,255,.1)
 .rv-tab .form { min-height: 22px; align-items: center; }
 .rv-tab.opgg:not(.on) { background: rgba(17,17,17,.6); border-style: dashed; }
 .rv-tab.opgg .rv-tab-name { font-size: 1.05rem; }
+/* Campeones y resultados que se pueden pulsar */
+button.champ { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; }
+button.champ:hover { color: var(--accent); }
+button.chip { border: 0; cursor: pointer; }
+button.chip:hover { outline: 1px solid currentColor; }
+button.pill { border: 0; cursor: pointer; }
+button.pill:hover { filter: brightness(1.2); outline: 1px solid rgba(255,255,255,.5); }
+/* Ficha de un campeón (en el panel lateral) */
+.cs-head { display: flex; align-items: center; gap: 12px; }
+.cs-head .mono { width: 48px; height: 48px; border-radius: 10px; font-size: 1rem; }
+.cs-sec { display: grid; gap: 8px; }
+.cs-sec h3 { margin: 0; }
+.cs-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.cs-stat { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
+.cs-stat b { font-size: 1.1rem; }
+.cs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cs-list li { padding: 8px 10px; border-radius: 8px; background: var(--surface-2); font-size: .88rem; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.cs-list li .chips { flex-basis: 100%; }
+/* Inicio: esta semana */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wk-day { display: grid; align-content: start; gap: 6px; min-width: 0; min-height: 84px; padding: 8px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.05); }
+.wk-day.today { border-color: var(--accent); background: var(--accent-soft); }
+.wk-day.empty .wk-evs { opacity: .5; }
+.wk-when { color: var(--muted); font-size: .78rem; font-weight: 600; text-transform: capitalize; }
+.wk-when b { color: var(--fg); margin-left: 2px; }
+.wk-evs { display: grid; gap: 4px; min-width: 0; }
+.week .ev { display: block; width: 100%; text-align: left; border: 0; font: inherit; font-size: .8rem; border-radius: 6px; padding: 4px 7px; background: rgba(0,0,0,.45); color: var(--fg); overflow-wrap: anywhere; }
+.week .ev.match { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.week .ev.off { color: var(--loss); background: var(--loss-soft); }
+.week .ev.W { color: var(--win); } .week .ev.L { color: var(--loss); } .week .ev.D { color: var(--draw); }
+@media (max-width: 900px) {
+  .week { grid-template-columns: minmax(0, 1fr); }
+  .wk-day { grid-template-columns: 92px minmax(0, 1fr); min-height: 0; align-items: start; }
+  .wk-day.empty { display: none; }
+  .wk-when { padding-top: 4px; }
+}
+.us-place { color: var(--accent); text-transform: none; letter-spacing: 0; }
 td.num { white-space: nowrap; }
 .cal-list { display: none; }
 @media (max-width: 560px) {
@@ -880,10 +917,25 @@ function mono(name) {
   const img = id ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ICONS.v}/img/champion/${id}.png" alt="" loading="lazy" onerror="this.remove()">` : '';
   return `<span class="mono" aria-hidden="true" style="background: hsl(${hue(name)} 55% 50% / .22)">${esc(ini)}${img}</span>`;
 }
-const champ = name => `<span class="champ">${mono(name)}${esc(name)}</span>`;
-// Etiqueta con icono pequeño si el texto es un campeón («Akali» o «Akali en blind»)
-const cchip = (text, cls = '') => { const n = champName(text.replace(/ en (blind|counter)$/, '')); return `<span class="chip ${cls}">${n ? mono(n) : ''}${esc(text)}</span>`; };
+// Un campeón se puede pulsar en cualquier sitio: abre su ficha (todo lo que hay de él)
+const champ = name => `<button type="button" class="champ" data-act="champ" data-n="${esc(name)}">${mono(name)}${esc(name)}</button>`;
+// Etiqueta con icono pequeño si el texto es un campeón («Akali» o «Akali en blind»); si lo es, también se puede pulsar
+const cchip = (text, cls = '') => { const n = champName(text.replace(/ en (blind|counter)$/, '')); return n ? `<button type="button" class="chip ${cls}" data-act="champ" data-n="${esc(n)}">${mono(n)}${esc(text)}</button>` : `<span class="chip ${cls}">${esc(text)}</span>`; };
 const pill = r => `<span class="pill ${r}" title="${RES_LONG[r]}">${RES_LABEL[r]}</span>`;
+// Resultado de una serie que se puede tocar: dice contra quién y cómo fue, y lleva a las series contra ese rival
+const serieTitle = s => `${fmtShort(s.d)} · ${s.r} ${s.us}-${s.them}${s.comp ? ' · ' + s.comp : ''}`;
+const pillBtn = s => { const r = res(s); return `<button type="button" class="pill ${r}" data-act="pill" data-i="${SERIES.indexOf(s)}" title="${esc(serieTitle(s))}" aria-label="${RES_LONG[r]}: ${esc(serieTitle(s))}">${RES_LABEL[r]}</button>`; };
+// Clasificación de la LKK: por % de victorias y, a igualdad, por victorias. Puesto de un equipo (o null si no está)
+const byStanding = (a, b) => (b[2] / (b[1] || 1)) - (a[2] / (a[1] || 1)) || b[2] - a[2];
+function lkkPlace(name) {
+  for (const [g, rows] of Object.entries(LKK)) {
+    const me = rows.find(r => sameTeam(r[0], name));
+    if (me) return { g, pos: 1 + rows.filter(r => byStanding(r, me) < 0).length, of: rows.length, gp: me[1], w: me[2] };
+  }
+  return null;
+}
+const ord = n => `${n}.º`;
+const lkkStat = name => { const p = lkkPlace(name); return p ? `<div class="rv-stat"><span class="eyebrow">En la LKK</span><b>${ord(p.pos)} de ${p.of}</b><small class="muted">${esc(p.g)} · ${p.w} de ${p.gp} partidas</small></div>` : ''; };
 const wdlBar = o => `<div class="bar" aria-hidden="true"><i class="w" style="width:${o.W / o.n * 100}%"></i><i class="d" style="width:${o.D / o.n * 100}%"></i><i class="l" style="width:${o.L / o.n * 100}%"></i></div>`;
 const wrCell = (w, g) => g ? `<div class="wrbar"><div class="bar"><i class="w" style="width:${w / g * 100}%"></i></div><span class="num">${pct(w, g)}%</span></div>` : '<span class="muted">—</span>';
 function rateClass(w, g) { if (!g) return 'cell-thin'; if (g < 3) return 'cell-thin'; const p = w / g; return p >= .7 ? 'cell-good' : p <= .4 ? 'cell-bad' : ''; }
@@ -901,6 +953,7 @@ const state = {
   champSrc: 'scrims', role: 'ALL', sort: 'g', dir: -1, bansAll: false,
   tRole: 'ALL', tSort: 'kda', tDir: -1,
   sub: '', rival: '', calOff: 0, picksAll: false, ptAll: false,
+  rvSort: 'n', rvDir: -1,
 };
 
 /* ---------------- INICIO ---------------- */
@@ -915,21 +968,25 @@ function renderHome() {
   if (next) {
     const hist = h2h(next.rival);
     const mentions = SCOUT.flatMap(t => t.results.filter(r => norm(r[2]) === norm(next.rival)).map(r => `${t.name} les ganó ${r[1]} en la ${r[0]}`));
+    // Cómo van los dos en la LKK (si el rival está en algún grupo)
+    const them = lkkPlace(next.rival), us = lkkPlace(TEAM);
+    const places = them ? `<span class="chip" title="Clasificación de la LKK, por % de partidas ganadas">${esc(them.g)}: ellos ${ord(them.pos)}${us && us.g === them.g ? ` · vosotros ${ord(us.pos)}` : ''} de ${them.of}</span>` : '';
+    const card = [...SCOUT, ...OPGG].find(t => sameTeam(t.name, next.rival));
     nextHtml = `<section class="panel next" aria-label="Próximo partido">
       <div style="display:grid; gap:6px; min-width:0">
         <span class="eyebrow">Próximo partido oficial</span>
         <div class="when">${esc(fmtLong(next.date))} · ${esc(next.time)}</div>
         <div class="vs"><small>vs</small>${esc(next.rival)}</div>
-        <div class="controls"><span class="chip comp">${esc(next.comp)} · ${esc(next.round)}</span>
+        <div class="controls"><span class="chip comp">${esc(next.comp)} · ${esc(next.round)}</span>${places}
           <span class="note">${hist.length ? `Historial: ${hist.map(s => `${s.us}-${s.them}`).join(', ')}` : 'Primer enfrentamiento'}${mentions.length ? ' · ' + esc(mentions.join(' · ')) : ''}</span>
-          <button class="ghost" data-act="go" data-to="rivales">${[...SCOUT, ...OPGG].some(t => sameTeam(t.name, next.rival)) ? 'Ver ficha del rival' : 'Ver rivales'} →</button></div>
+          ${card ? `<button class="ghost" data-act="rvgo" data-n="${esc(norm(card.name))}">Ver ficha del rival →</button>` : '<button class="ghost" data-act="go" data-to="rivales">Ver rivales →</button>'}</div>
       </div>
       <div class="count"><span class="eyebrow">Falta</span><b>${esc(relDay(next.date))}</b></div>
     </section>`;
   }
   const pendingHtml = pending.map(e => `<div class="alert"><b>Falta apuntar un resultado:</b> ${esc(e.rival)} (${esc(e.comp)} ${esc(e.round)}, ${esc(fmtShort(e.date))} a las ${esc(e.time)}).
     ${BRIDGE ? `<button class="go-btn" data-act="addserie" data-d="${esc(e.date)}" data-r="${esc(e.rival)}" data-comp="${esc(e.comp || '')}">Apuntar resultado</button>` : ''}
-    ${SCOUT.some(t => t.name === e.rival) ? `<button class="ghost" data-act="go" data-to="rivales">Ver su ficha</button>` : ''}</div>`).join('');
+    ${SCOUT.some(t => sameTeam(t.name, e.rival)) ? `<button class="ghost" data-act="rvgo" data-n="${esc(norm(SCOUT.find(t => sameTeam(t.name, e.rival)).name))}">Ver su ficha</button>` : ''}</div>`).join('');
 
   const tile = (label, o, extra = '') => `<div class="tile"><span class="eyebrow">${label}</span>
     <div class="big num">${o.wr}%<small>de series ganadas</small></div>
@@ -938,9 +995,11 @@ function renderHome() {
     <div class="note num">Mapas ${o.mw}-${o.ml} · ${o.mwr}%${extra}</div></div>`;
 
   // Clasificación de cada grupo: por % de victorias y, a igualdad, por victorias
-  const lkkTables = Object.entries(LKK).map(([g, rows]) => `<table class="standings"><caption class="eyebrow" style="text-align:left; padding-bottom:6px">${g}</caption>
-    <thead><tr><th>Equipo</th><th class="r">Ganadas</th><th class="r">%</th></tr></thead><tbody>
-    ${[...rows].sort((a, b) => (b[2] / (b[1] || 1)) - (a[2] / (a[1] || 1)) || b[2] - a[2]).map(([t, gp, w]) => `<tr class="${t === TEAM ? 'us' : ''}"><td class="team">${esc(t)}</td><td class="r num">${w}/${gp}</td><td class="r num">${gp ? pct(w, gp) + '%' : '—'}</td></tr>`).join('')}
+  const us = lkkPlace(TEAM);
+  const lkkTables = Object.entries(LKK).map(([g, rows]) => `<table class="standings"><caption class="eyebrow" style="text-align:left; padding-bottom:6px">${g}${us?.g === g ? ` · <b class="us-place">vais ${ord(us.pos)} de ${us.of}</b>` : ''}</caption>
+    <thead><tr><th class="r">#</th><th>Equipo</th><th class="r">Ganadas</th><th class="r">%</th></tr></thead><tbody>
+    ${[...rows].sort(byStanding).map(r => { const [t, gp, w] = r, pos = 1 + rows.filter(o => byStanding(o, r) < 0).length;
+      return `<tr class="${sameTeam(t, TEAM) ? 'us' : ''}"><td class="r num muted">${pos}</td><td class="team">${esc(t)}</td><td class="r num">${w}/${gp}</td><td class="r num">${gp ? pct(w, gp) + '%' : '—'}</td></tr>`; }).join('')}
     </tbody></table>`).join('');
 
   const ace = [
@@ -948,13 +1007,13 @@ function renderHome() {
     ...matches.filter(e => e.comp === 'ACE' && !played(e)).map(e => ({ date: e.date, rival: e.rival, e })),
   ].sort(byDate);
   const aceRows = ace.map(x => `<tr><td class="num">${esc(fmtShort(x.date))}</td><td><button class="linkbtn" data-act="rival" data-name="${esc(x.rival)}">${esc(x.rival)}</button>${x.e ? ` <span class="muted">${esc(x.e.round)}</span>` : ''}</td>
-    <td class="r">${x.s ? `<span class="score">${x.s.us}-${x.s.them}</span> ${pill(res(x.s))}` : parse(x.date) < TODAY ? '<span class="chip warn">Sin apuntar</span>' : `<span class="chip">${esc(x.e.time)}</span>`}</td></tr>`).join('');
+    <td class="r">${x.s ? `<span class="score">${x.s.us}-${x.s.them}</span> ${pillBtn(x.s)}` : parse(x.date) < TODAY ? '<span class="chip warn">Sin apuntar</span>' : `<span class="chip">${esc(x.e.time)}</span>`}</td></tr>`).join('');
 
   return `<div class="head"><div><span class="eyebrow">Hoy es ${esc(fmtLong(isoOf(TODAY)))}</span><h1>Cómo vamos</h1></div></div>
-  ${nextHtml}${pendingHtml}
+  ${nextHtml}${pendingHtml}${weekPanel()}
   <div class="tiles">${tile('Total', all)}${tile('Competición · LKK y ACE', comp)}${tile('Scrims', scr)}
-    <div class="tile form-tile"><span class="eyebrow">Últimas 10 series</span><div class="form" style="margin-top:6px">${last10.map(s => `<span title="${esc(fmtShort(s.d))} · ${esc(s.r)} ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div>
-      <div class="note">La más reciente, a la derecha. ${last10.filter(s => res(s) === 'W').length} victorias de 10.</div></div>
+    <div class="tile form-tile"><span class="eyebrow">Últimas 10 series</span><div class="form" style="margin-top:6px">${last10.map(pillBtn).join('')}</div>
+      <div class="note">La más reciente, a la derecha. ${last10.filter(s => res(s) === 'W').length} victorias de 10. Toca una para verla.</div></div>
   </div>
   <div class="grid g2">
     <section class="panel"><div class="panel-head"><h2>LKK · fase de grupos</h2><span class="note">Partidas ganadas</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:16px">${lkkTables}</div></section>
@@ -972,6 +1031,33 @@ function calendarPanel() {
 }
 function isoOf(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
+// Lo que hay un día (series jugadas y eventos), cada cosa como en el calendario
+function dayEvents(iso) {
+  const evs = [];
+  // Con el puente, cada cosa es un botón que abre el panel para cambiarla
+  const tag = BRIDGE ? 'button' : 'div';
+  const mark = x => x.edits || x.web ? ' edited' : '';
+  SERIES.forEach((s, i) => { if (s.d === iso) evs.push(`<${tag} class="ev ${s.comp ? 'match' : res(s)}${mark(s)}"${BRIDGE ? ` data-act="edserie" data-i="${i}"` : ''} title="${esc(s.r)} ${s.us}-${s.them}">${esc(s.r)} ${s.us}-${s.them}</${tag}>`); });
+  EVENTS.forEach((e, i) => {
+    if (e.date !== iso || (e.kind === 'match' && played(e))) return;
+    const label = e.kind === 'match' ? `${e.time} ${e.rival}` : e.time ? `${e.time} ${e.title}` : e.title;
+    evs.push(`<${tag} class="ev ${e.kind === 'match' ? 'match' : e.kind === 'off' ? 'off' : ''}${mark(e)}"${BRIDGE ? ` data-act="edev" data-i="${i}"` : ''} title="${esc(label)}">${esc(label)}</${tag}>`);
+  });
+  return evs;
+}
+// Inicio: los próximos 7 días, empezando hoy (en el móvil, solo los días que tienen algo)
+function weekPanel() {
+  const days = Array.from({ length: 7 }, (_, i) => new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + i));
+  let any = false;
+  const cols = days.map((d, i) => {
+    const evs = dayEvents(isoOf(d));
+    if (evs.length) any = true;
+    return `<div class="wk-day${i === 0 ? ' today' : ''}${evs.length ? '' : ' empty'}"><span class="wk-when">${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DOW_LONG[d.getDay()]} <b class="num">${d.getDate()}</b></span>
+      <div class="wk-evs">${evs.join('') || '<span class="muted">—</span>'}</div></div>`;
+  }).join('');
+  return `<section class="panel"><div class="panel-head"><h2>Esta semana</h2><div class="chips"><span class="note">Los próximos 7 días${BRIDGE ? ' · pulsa algo para cambiarlo' : ''}</span>${BRIDGE ? '<button class="ghost" data-act="addev">+ Añadir</button>' : ''}</div></div>
+    ${any ? `<div class="week">${cols}</div>` : '<p class="note" style="margin:0">Nada apuntado en los próximos 7 días.</p>'}</section>`;
+}
 function renderCalendar(y, m) {
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7;
@@ -980,16 +1066,7 @@ function renderCalendar(y, m) {
   const agenda = [];
   for (let d = 1; d <= days; d++) {
     const iso = isoOf(new Date(y, m, d));
-    const evs = [];
-    // Con el puente, cada cosa es un botón que abre el panel para cambiarla
-    const tag = BRIDGE ? 'button' : 'div';
-    const mark = x => x.edits || x.web ? ' edited' : '';
-    SERIES.forEach((s, i) => { if (s.d === iso) evs.push(`<${tag} class="ev ${s.comp ? 'match' : res(s)}${mark(s)}"${BRIDGE ? ` data-act="edserie" data-i="${i}"` : ''} title="${esc(s.r)} ${s.us}-${s.them}">${esc(s.r)} ${s.us}-${s.them}</${tag}>`); });
-    EVENTS.forEach((e, i) => {
-      if (e.date !== iso || (e.kind === 'match' && played(e))) return;
-      const label = e.kind === 'match' ? `${e.time} ${e.rival}` : e.time ? `${e.time} ${e.title}` : e.title;
-      evs.push(`<${tag} class="ev ${e.kind === 'match' ? 'match' : e.kind === 'off' ? 'off' : ''}${mark(e)}"${BRIDGE ? ` data-act="edev" data-i="${i}"` : ''} title="${esc(label)}">${esc(label)}</${tag}>`);
-    });
+    const evs = dayEvents(iso);
     cells += `<div class="day ${iso === isoOf(TODAY) ? 'today' : ''}"><span class="n">${d}</span>${evs.join('')}</div>`;
     if (evs.length) agenda.push(`<li class="${iso === isoOf(TODAY) ? 'today' : ''}"><span class="when">${DOW[new Date(y, m, d).getDay()]} ${d}</span><div class="evs">${evs.join('')}</div></li>`);
   }
@@ -1026,7 +1103,7 @@ function matchList() {
     <div class="tile"><span class="eyebrow">Series ganadas</span><div class="big num">${o.wr}%</div><span class="note">${o.W} de ${o.n}</span></div>
     <div class="tile"><span class="eyebrow">Mapas</span><div class="big num">${o.mw}<small>-${o.ml}</small></div><span class="note">${o.mwr}% de mapas ganados</span></div>
     <div class="tile"><span class="eyebrow">Racha</span><div class="big num m-${streak.r}">${streak.n}<small>${STREAK[streak.r][streak.n === 1 ? 0 : 1]}</small></div>
-      <div class="form">${list.slice(0, 10).reverse().map(s => `<span title="${esc(fmtShort(s.d))} · ${esc(s.r)} ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div></div>
+      <div class="form">${list.slice(0, 10).reverse().map(pillBtn).join('')}</div></div>
   </div>`;
   // Agrupadas por mes; cada serie en una fila al estilo de los partidos del Invitational
   const groups = [];
@@ -1054,10 +1131,14 @@ function matchList() {
 function renderRivals() {
   const map = new Map();
   SERIES.forEach(s => { if (!map.has(s.r)) map.set(s.r, []); map.get(s.r).push(s); });
+  // Ordenada por la columna que se pulse (por defecto, por número de series)
+  const SORT = { r: x => x.r, n: x => x.o.n, ved: x => x.o.wr, mw: x => x.o.mw - x.o.ml, mwr: x => x.o.mwr ?? -1, last: x => x.last };
+  const sk = SORT[state.rvSort] ? state.rvSort : 'n', sd = state.rvDir;
   const rows = [...map.entries()].map(([r, l]) => ({ r, c: l[0].c, o: summarize(l), last: l.map(s => s.d).sort().pop(), comp: [...new Set(l.map(s => s.comp).filter(Boolean))], form: [...l].sort(byDate).slice(-5) }))
-    .sort((a, b) => b.o.n - a.o.n || b.last.localeCompare(a.last));
+    .sort((a, b) => { const A = SORT[sk](a), B = SORT[sk](b); return (typeof A === 'string' ? A.localeCompare(B) : A - B) * sd || b.o.n - a.o.n || b.last.localeCompare(a.last); });
+  const rth = (k, label, cls = '') => `<th class="${cls}"><button data-act="rvsort" data-v="${k}" ${sk === k ? `aria-sort="${sd < 0 ? 'descending' : 'ascending'}"` : ''}>${label}</button></th>`;
   const table = rows.map(x => `<tr><td><button class="linkbtn" data-act="rival" data-name="${esc(x.r)}">${esc(x.r)}</button> <span class="cc">${x.c}</span> ${x.comp.map(c => `<span class="chip comp">${esc(c)}</span>`).join(' ')}</td>
-    <td class="hide-sm"><div class="form">${x.form.map(s => pill(res(s))).join('')}</div></td><td class="r">${x.o.n}</td><td class="r num">${x.o.W}-${x.o.D}-${x.o.L}</td><td class="r num hide-sm">${x.o.mw}-${x.o.ml}</td><td>${wrCell(x.o.mw, x.o.mw + x.o.ml)}</td><td class="num muted hide-sm" style="white-space:nowrap">${esc(fmtShort(x.last))}</td></tr>`).join('');
+    <td class="hide-sm"><div class="form">${x.form.map(pillBtn).join('')}</div></td><td class="r">${x.o.n}</td><td class="r num">${x.o.W}-${x.o.D}-${x.o.L}</td><td class="r num hide-sm">${x.o.mw}-${x.o.ml}</td><td>${wrCell(x.o.mw, x.o.mw + x.o.ml)}</td><td class="num muted hide-sm" style="white-space:nowrap">${esc(fmtShort(x.last))}</td></tr>`).join('');
 
   // Primero la ficha del próximo rival; luego, de la más reciente a la más antigua. Solo la primera va abierta.
   const next = EVENTS.filter(e => e.kind === 'match' && parse(e.date) >= TODAY && !played(e)).sort(byDate)[0];
@@ -1089,7 +1170,7 @@ function renderRivals() {
     </div>`;
   const vsOf = hist => { const o = summarize(hist); return hist.length
       ? `<span class="eyebrow">Contra nosotros</span><b class="rv-rec">${o.W}<i>-</i>${o.D}<i>-</i>${o.L}</b><small>V-E-D · mapas ${o.mw}-${o.ml}</small>
-        <div class="form">${hist.map(s => `<span title="${esc(fmtShort(s.d))}${s.comp ? ', ' + esc(s.comp) : ''}: ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div>`
+        <div class="form">${hist.map(pillBtn).join('')}</div>`
       : '<span class="eyebrow">Contra nosotros</span><b class="rv-rec muted">—</b><small>Aún no hemos jugado</small>'; };
   const riotExtra = r => `${r?.extra.length ? `<div class="rv-extra"><span class="eyebrow">También en su op.gg</span>${r.extra.map(x => `<span><a href="${esc(opggOf(x.id))}" target="_blank" rel="noopener">${esc(x.id)}</a> ${esc(x.rank || 'sin clasificar')}${x.champs.length ? ' · ' + x.champs.slice(0, 3).map(c => esc(c[0])).join(', ') : ''}</span>`).join('')}</div>` : ''}
       ${r?.missing.length ? `<p class="note rv-extra">Riot no encuentra: ${r.missing.map(esc).join(', ')}. Revisa el enlace de op.gg.</p>` : ''}`;
@@ -1112,6 +1193,7 @@ function renderRivals() {
       <p class="note rv-src">Sin ficha de scouting en el Excel: esto sale de su enlace de op.gg en la pestaña «${esc(t.ctx)}» (ranked de los últimos 30 días).</p>
       ${r ? `<div class="rv-stats">
         <div class="rv-stat"><span class="eyebrow">Elo medio</span><b>${esc(r.elo?.label || '—')}</b>${r.elo ? `<small class="muted">${r.elo.n} cuentas con liga</small>` : ''}</div>
+        ${lkkStat(t.name)}
       </div>
       <div class="rv-lanes">${lanes}</div>${riotExtra({ extra: [], missing: r.missing })}`
       : '<p class="note">Aún no hay datos de Riot de este equipo: llegan con la próxima actualización.</p>'}
@@ -1145,6 +1227,7 @@ function renderRivals() {
         <div class="rv-stat"><span class="eyebrow">Elo medio</span><b>${esc(t.elo || '—')}</b>
           ${t.riot?.elo ? `<small class="rv-riot-elo"><span class="src riot">Riot</span> ${esc(t.riot.elo.label)} <span class="muted">(${t.riot.elo.n} cuentas)</span></small>` : ''}</div>
         <div class="rv-stat"><span class="eyebrow">Bans</span>${t.bans.length ? `<div class="chips">${t.bans.map(b => cchip(b)).join('')}</div>` : '<b>—</b>'}</div>
+        ${lkkStat(t.name)}
         ${results.length ? `<div class="rv-stat wide"><span class="eyebrow">Sus resultados</span><ul class="rv-res">${results.map(r => `<li><span class="muted">${esc(r[0])}</span><b>${esc(r[1])}</b><span>vs ${esc(r[2])}</span></li>`).join('')}</ul></div>` : ''}
         ${t.notes.length ? `<div class="rv-stat wide"><span class="eyebrow">Otros apuntes</span><div class="chips">${t.notes.map(n => cchip(n)).join('')}</div></div>` : ''}
       </div>
@@ -1158,8 +1241,8 @@ function renderRivals() {
   return `<div class="head"><div><span class="eyebrow">${SCOUT.length} fichas de scouting${OPGG.length ? ` · ${OPGG.length} equipos más con op.gg` : ''} · ${rows.length} equipos contra los que hemos jugado</span><h1>Rivales</h1></div></div>
     ${noCard}${picker}${card}
     ${otherScoutPanel()}${champList()}
-    <section class="panel"><div class="panel-head"><h2>Contra quién hemos jugado</h2><div class="chips"><span class="note">Pulsa un equipo para ver sus series</span>${BRIDGE ? '<button class="ghost" data-act="addnote">+ Apunte de otro rival</button>' : ''}</div></div>
-      <div class="scroll"><table><thead><tr><th>Equipo</th><th class="hide-sm">Forma</th><th class="r">Series</th><th class="r">V-E-D</th><th class="r hide-sm">Mapas</th><th>% mapas</th><th class="hide-sm">Último</th></tr></thead><tbody>${table}</tbody></table></div></section>`;
+    <section class="panel"><div class="panel-head"><h2>Contra quién hemos jugado</h2><div class="chips"><span class="note">Pulsa un equipo para ver sus series, o una columna para ordenar</span>${BRIDGE ? '<button class="ghost" data-act="addnote">+ Apunte de otro rival</button>' : ''}</div></div>
+      <div class="scroll"><table><thead><tr>${rth('r', 'Equipo')}<th class="hide-sm">Forma</th>${rth('n', 'Series', 'r')}${rth('ved', 'V-E-D', 'r')}${rth('mw', 'Mapas', 'r hide-sm')}${rth('mwr', '% mapas')}${rth('last', 'Último', 'hide-sm')}</tr></thead><tbody>${table}</tbody></table></div></section>`;
 }
 
 /* ---------------- CAMPEONES ---------------- */
@@ -1289,6 +1372,68 @@ function renderMeta() {
     ${lists}`;
 }
 
+/* ---------------- FICHA DE UN CAMPEÓN ---------------- */
+// Todo lo que hay de un campeón: cómo os va, quién lo juega, el meta y qué rivales lo juegan
+function champSheet(name) {
+  const n = champName(name) || name, k = norm(n);
+  const is = c => !!c && norm(champName(String(c)) || String(c)) === k;
+  const sec = (title, body) => body ? `<section class="cs-sec"><h3 class="eyebrow">${title}</h3>${body}</section>` : '';
+  const li = items => items.length ? `<ul class="cs-list">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
+  const rate = (w, g) => g ? `<b class="${rateClass(w, g)}">${pct(w, g)}%</b> <span class="muted num">${w} de ${g}</span>` : '<span class="muted">—</span>';
+
+  // Vosotros: scrims y competición, por rol
+  const ours = [['scrims', 'Scrims'], ['liga', 'Competición']].flatMap(([src, label]) => CHAMPS[src].filter(c => is(c[0]))
+    .map(([, r, g, w]) => `<div class="cs-stat"><span class="eyebrow">${label} · ${ROLES[r]}</span>${rate(w, g)}</div>`));
+  const pt = Object.entries(PICKTYPE).flatMap(([r, l]) => l.filter(x => is(x[0])).map(([, bg, bw, cg, cw]) =>
+    `<div class="cs-stat"><span class="eyebrow">En blind${Object.keys(PICKTYPE).length > 1 ? ' · ' + ROLES[r] : ''}</span>${rate(bw, bg)}</div><div class="cs-stat"><span class="eyebrow">En counter</span>${rate(cw, cg)}</div>`));
+  const bans = [['scrims', 'scrims'], ['liga', 'competición']].map(([src, label]) => { const b = BANS[src].find(x => is(x[0])); return b ? `${b[1]} de ${MAPS_PLAYED[src]} mapas en ${label} (${pct(b[1], MAPS_PLAYED[src])}%)` : ''; }).filter(Boolean);
+
+  // Quién lo juega: fichas de jugadores, campeones asignados de SoloQ y partidas de SoloQ
+  const people = [];
+  PLAYERS.forEach(p => {
+    const tags = [[p.bestBP, 'de sus mejores en blind', 'good'], [p.bestCP, 'de sus mejores en counter', 'good'], [p.avoidBP, 'mejor evitarlo en blind', 'bad'], [p.avoidCP, 'mejor evitarlo en counter', 'bad']]
+      .filter(([l]) => (l || []).some(is)).map(([, t, c]) => `<span class="chip ${c}">${t}</span>`);
+    const sq = SOLOQ.players.find(x => norm(x.name) === norm(p.name));
+    if (sq?.main.some(is)) tags.push('<span class="chip good">principal asignado</span>');
+    if (sq?.counters.some(is)) tags.push('<span class="chip">counter asignado</span>');
+    const games = (sq?.games || []).filter(g => is(g[0]));
+    if (games.length) { const w = games.filter(g => g[1] === 'W').length; tags.push(`<span class="chip">SoloQ esta semana: ${w}-${games.length - w}</span>`); }
+    if (tags.length) people.push(`<b>${esc(p.name)}</b> <span class="muted">${ROLES[p.role]}</span><div class="chips">${tags.join('')}</div>`);
+  });
+
+  // El meta
+  const meta = [];
+  META.tiers.forEach(([tier, byRole]) => Object.entries(byRole).forEach(([r, l]) => l.forEach(([c, pr, wr, tr]) => {
+    if (is(c)) meta.push(`<b>${esc(/^tier/i.test(tier) ? tier : 'Tier ' + tier)}</b> en ${ROLES[r]} · ${pr}% presencia · ${wr}% de victorias${tr ? ` <span class="tag ${tr}">${tr === 'up' ? '▲ subiendo' : '▼ bajando'}</span>` : ''}`);
+  })));
+  Object.entries(META.blind).forEach(([r, l]) => { const i = l.findIndex(x => is(x[0])); if (i >= 0) meta.push(`${ord(i + 1)} blind pick más seguro en ${ROLES[r]} (${l[i][1]}%)`); });
+  META.lists.forEach(([title, byRole]) => Object.entries(byRole).forEach(([r, l]) => { const x = l.find(x => is(x.replace(/[*!]$/, ''))); if (x) meta.push(`${esc(title)} · ${ROLES[r]}${x.endsWith('*') ? ' <span class="tag hot">en alza</span>' : x.endsWith('!') ? ' <span class="tag cold">flojo</span>' : ''}`); }));
+
+  // Rivales: lo que apunta el Excel en sus fichas y lo que dice Riot de sus cuentas
+  const rivals = [];
+  const riotLine = (team, role, r) => { const c = r?.champs?.find(x => is(x[0])); if (c) rivals.push(`<b>${esc(team)}</b> <span class="muted">${role ? ROLES[role] + ' · ' : ''}${esc(r.id)}</span> <span class="num">${c[1]} ranked, ${pct(c[2], c[1])}% ganadas</span> <span class="src riot">Riot</span>`); };
+  SCOUT.forEach(t => {
+    t.players.forEach(p => {
+      const m = p.main.find(x => is(x[0]));
+      if (m || p.more.some(is)) rivals.push(`<b>${esc(t.name)}</b> <span class="muted">${ROLES[p.role]}${p.ign ? ' · ' + esc(p.ign) : ''}</span> ${m ? `<span class="num">${m[1] ? m[1] + ' partidas' : 'de sus más jugados'}</span>` : '<span class="muted">también lo juega</span>'}`);
+      riotLine(t.name, p.role, p.riot);
+    });
+    if (t.bans.some(is)) rivals.push(`<b>${esc(t.name)}</b> <span class="muted">lo banea</span>`);
+  });
+  OPGG.forEach(t => { if (t.riot) [...Object.entries(t.riot.lanes || {}).map(([r, a]) => [r, a]), ...(t.riot.extra || []).map(a => [a.pos, a])].forEach(([r, a]) => riotLine(t.name, r, a)); });
+
+  const body = [
+    `<div class="cs-head">${mono(n)}<div>${ours.length || pt.length ? '' : '<span class="note">No lo habéis jugado en scrims ni en competición.</span>'}</div></div>`,
+    sec('Vosotros', ours.length ? `<div class="cs-stats">${ours.join('')}</div>` : ''),
+    sec('Blind o counter', pt.length ? `<div class="cs-stats">${pt.join('')}</div>` : ''),
+    sec('Os lo banean', bans.length ? `<p class="note" style="margin:0">${bans.join(' · ')}</p>` : ''),
+    sec('Quién lo juega', li(people)),
+    sec(`Meta${META.patch ? ' · ' + esc(META.patch) : ''}`, li(meta)),
+    sec('Rivales', li(rivals)),
+  ].join('');
+  openSheet({ kicker: 'Campeón', title: n, html: body });
+}
+
 /* ---------------- SOLOQ ---------------- */
 function renderSoloq() {
   const cards = SOLOQ.players.map((p, pi) => {
@@ -1365,17 +1510,50 @@ function renderAvail() {
 const VIEWS = { inicio: renderHome, partidos: renderMatches, rivales: renderRivals, jugadores: renderPlayers, campeones: renderChamps, disponibilidad: renderAvail };
 // Direcciones antiguas (de cuando cada cosa tenía su pestaña), para que sigan funcionando
 const OLD = { tier: 'jugadores/lkk', soloq: 'jugadores/soloq', meta: 'campeones/meta', replays: 'partidos/replays' };
-function route() {
-  let [r, sub] = location.hash.slice(1).split('/');
+// Filtros de cada sección que van en la dirección (#campeones?rol=JNG): se mantienen al recargar y se pueden mandar.
+// [nombre en la dirección, clave de `state`, valor por defecto]; los que tienen su valor por defecto no se escriben.
+const URL_STATE = {
+  inicio: [['mes', 'calOff', 0]],
+  partidos: [['tipo', 'type', 'all'], ['q', 'q', '']],
+  rivales: [['ficha', 'rival', ''], ['orden', 'rvSort', 'n'], ['dir', 'rvDir', -1]],
+  campeones: [['origen', 'champSrc', 'scrims'], ['rol', 'role', 'ALL'], ['orden', 'sort', 'g'], ['dir', 'dir', -1]],
+  jugadores: [['rol', 'tRole', 'ALL'], ['orden', 'tSort', 'kda'], ['dir', 'tDir', -1]],
+};
+function where() {
+  const [path, query] = location.hash.slice(1).split('?');
+  let [r, sub] = path.split('/');
   if (OLD[r]) [r, sub] = OLD[r].split('/');
   if (!VIEWS[r]) r = 'inicio';
-  state.sub = sub || '';
+  return { r, sub: sub || '', path, query };
+}
+// Sin «?» en la dirección (al pulsar el menú) se quedan los filtros que había; con «?», mandan los de la dirección
+function readUrl({ r, query }) {
+  if (query == null) return;
+  const q = new URLSearchParams(query);
+  for (const [p, k, def] of URL_STATE[r] || []) {
+    const v = q.get(p);
+    state[k] = v == null ? def : typeof def === 'number' ? (Number(v) || def) : v;
+  }
+}
+function writeUrl() {
+  const { r, path } = where();
+  const q = new URLSearchParams();
+  for (const [p, k, def] of URL_STATE[r] || []) if (state[k] !== def && state[k] !== '') q.set(p, state[k]);
+  const want = '#' + (path || r) + (String(q) ? '?' + q : '');
+  if (want !== location.hash && !(want === '#inicio' && !location.hash)) history.replaceState(null, '', want);
+}
+// fromUrl: al abrir la página o al cambiar la dirección; al volver a pintar (rerender), mandan los filtros que hay
+function route(fromUrl = false) {
+  const at = where(), r = at.r;
+  if (fromUrl) readUrl(at);
+  state.sub = at.sub;
   document.querySelectorAll('.nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + r ? 'page' : 'false'));
   const view = document.getElementById('view');
   view.innerHTML = VIEWS[r]();
   // Debajo del título (o de las pestañas de la sección): de dónde sale lo que se ve
   const anchor = view.querySelector?.('.subnav') || view.querySelector?.('.head');
   if (anchor) anchor.insertAdjacentHTML('afterend', sourceLine(r, state.sub || Object.keys(SOURCES[r] || {})[0] || ''));
+  writeUrl();
 }
 // Pestañas dentro de una sección: [clave, texto]; la primera es la de por defecto
 function subnav(top, items) {
@@ -1383,15 +1561,19 @@ function subnav(top, items) {
   return [cur, `<nav class="subnav" aria-label="Apartados">${items.map(([k, l]) => `<a href="#${top}/${k}" aria-current="${k === cur ? 'page' : 'false'}">${l}</a>`).join('')}</nav>`];
 }
 function rerender() { const y = window.scrollY; route(); window.scrollTo(0, y); }
-window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { route(true); window.scrollTo(0, 0); });
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const v = t.dataset.v;
   switch (t.dataset.act) {
     case 'go': location.hash = t.dataset.to; break;
-    case 'rival': state.q = t.dataset.name; state.type = 'all'; if (location.hash === '#partidos') rerender(); else location.hash = 'partidos'; break;
+    case 'rival': showRival(t.dataset.name); break;
+    case 'pill': { const s = SERIES[+t.dataset.i]; if (!s) break; toast(`${RES_LONG[res(s)]} · ${serieTitle(s)}${s.f ? ' · ' + s.f : ''}`); showRival(s.r); break; }
+    case 'champ': champSheet(t.dataset.n); break;
     case 'rvsel': state.rival = t.dataset.n; rerender(); break;
+    case 'rvgo': state.rival = t.dataset.n; location.hash = 'rivales'; break;
+    case 'rvsort': if (state.rvSort === v) state.rvDir *= -1; else { state.rvSort = v; state.rvDir = v === 'r' ? 1 : -1; } rerender(); break;
     case 'cal': state.calOff += +v; rerender(); break;
     case 'picks': state.picksAll = !state.picksAll; rerender(); break;
     case 'ptall': state.ptAll = !state.ptAll; rerender(); break;
@@ -1405,13 +1587,19 @@ document.addEventListener('click', e => {
     case 'tsort': if (state.tSort === v) state.tDir *= -1; else { state.tSort = v; state.tDir = ['p', 'team', 'r'].includes(v) ? 1 : -1; } rerender(); break;
   }
 });
+// Las series contra un rival (en Partidos, buscando su nombre)
+function showRival(name) {
+  state.q = name; state.type = 'all';
+  const at = where();
+  if (at.r === 'partidos' && at.sub !== 'replays') rerender(); else location.hash = 'partidos';
+}
 document.addEventListener('input', e => {
-  if (e.target.id === 'q') { state.q = e.target.value; document.getElementById('mlist').innerHTML = matchList(); }
+  if (e.target.id === 'q') { state.q = e.target.value; document.getElementById('mlist').innerHTML = matchList(); writeUrl(); }
   // Formulario: el botón de sugerencia que coincide con lo escrito se marca
   const sugg = e.target.closest?.('.ed-field')?.querySelector('.ed-sugg');
   if (sugg) sugg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v.toLowerCase() === e.target.value.trim().toLowerCase())));
 });
-route();
+route(true);
 }
 </script>
 <script>

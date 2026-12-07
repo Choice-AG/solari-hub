@@ -330,10 +330,15 @@ let EDITOR = null;
 function dialog() { return document.getElementById('editor'); }
 function openEditor(cfg) {
   if (!BRIDGE) { toast('Para cambiar datos desde la web falta conectar el puente con el Excel', true); return; }
+  openSheet(cfg);
+}
+// El mismo panel, para ver cosas (la ficha de un campeón): no hace falta el puente
+function openSheet(cfg) {
   EDITOR = cfg;
   drawEditor();
   const d = dialog();
   if (d && !d.open) d.showModal();
+  d?.querySelector('.ed-body')?.scrollTo(0, 0);
 }
 function closeEditor() { EDITOR = null; const d = dialog(); if (d?.open) d.close(); }
 function edField(f) {
