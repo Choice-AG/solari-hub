@@ -96,7 +96,18 @@ async function championIcons() {
     const byKey = Object.fromEntries(Object.values((await get(`https://ddragon.leagueoflegends.com/cdn/${v}/data/en_US/champion.json`)).data)
       .flatMap(c => [[normKey(c.name), c.id], [normKey(c.id), c.id]]));
     for (const n of CHAMPIONS) if (byKey[normKey(n)]) ids[n] = byKey[normKey(n)];
-    return { v, ids };
+    // Para el resumen de las replays: nombre de cada objeto, hechizo y runa (en español) y su icono
+    const es = async f => get(`https://ddragon.leagueoflegends.com/cdn/${v}/data/es_ES/${f}.json`);
+    const items = Object.fromEntries(Object.entries((await es('item')).data)
+      .filter(([, it]) => it.maps?.['11']).map(([id, it]) => [id, it.name]));
+    const spells = Object.fromEntries(Object.values((await es('summoner')).data)
+      .filter(s => s.modes.includes('CLASSIC')).map(s => [s.key, [s.id, s.name]]));
+    const runes = {};
+    for (const tree of await es('runesReforged')) {
+      runes[tree.id] = [tree.icon, tree.name];
+      for (const slot of tree.slots) for (const r of slot.runes) runes[r.id] = [r.icon, r.name];
+    }
+    return { v, ids, items, spells, runes };
   } catch (e) {
     console.warn('Aviso: no he podido leer los iconos de Riot (' + e.message + '): uso nombres aproximados.');
     for (const n of CHAMPIONS) ids[n] = guess(n);

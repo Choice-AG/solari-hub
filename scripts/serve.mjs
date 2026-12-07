@@ -9,10 +9,13 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const port = Number(process.env.PORT) || 8787;
 const types = { html: 'text/html; charset=utf-8', txt: 'text/plain; charset=utf-8' };
 const STORE = new URL('../.cache/puente.json', import.meta.url);
-const TABS = {
-  'Replays': ['Partida', 'Fecha', 'Rival', 'Tipo', 'Lado', 'Resultado', 'Duración', 'Equipo', 'Jugador', 'Rol', 'Campeón', 'K', 'M', 'A', 'CS', 'Oro', 'Daño', 'Visión'],
-  'Desde la web': ['ID', 'Cuándo', 'Quién', 'Tipo', 'Para', 'Fecha', 'Campo', 'Valor'],
-};
+// Las cabeceras se leen de puente/puente.gs, para que el puente de prueba no se quede atrás
+const gs = await readFile(new URL('../puente/puente.gs', import.meta.url), 'utf8');
+const constant = name => new Function(`${gs.match(new RegExp(`^const ${name} = [\\s\\S]*?;$`, 'm'))[0]} return ${name};`)();
+const TABS = constant('TABS'), ID_COL = constant('ID_COL'), THOUSANDS = constant('THOUSANDS'), VERSION = constant('VERSION');
+// Como en el Excel: miles con punto en esas columnas y coma decimal en el resto
+const shown = (v, col) => typeof v !== 'number' ? String(v ?? '').slice(0, 2000)
+  : THOUSANDS.includes(col) ? String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : String(v).replace('.', ',');
 
 async function fakeBridge(body) {
   const req = JSON.parse(body);
@@ -23,15 +26,19 @@ async function fakeBridge(body) {
   if (req.action === 'append') {
     const width = TABS[req.tab].length;
     if (!Array.isArray(req.rows) || !req.rows.length || req.rows.length > 60) throw new Error('Filas no válidas');
-    tabs[req.tab] ||= [TABS[req.tab]];
-    // Como en el Excel: los números se ven con coma decimal y el texto se guarda tal cual
-    req.rows.forEach(r => tabs[req.tab].push([...r, ...Array(width).fill('')].slice(0, width).map(v => typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '').slice(0, 2000))));
+    const head = TABS[req.tab], idAt = head.indexOf(ID_COL[req.tab]);
+    tabs[req.tab] ||= [head];
+    if (head.some((h, i) => tabs[req.tab][0][i] !== h)) throw new Error(`La pestaña «${req.tab}» tiene otras columnas: hay que ponerle la cabecera nueva`);
+    const rows = req.rows.map(r => { if (!Array.isArray(r) || r.length > width) throw new Error('Fila no válida'); return [...r, ...Array(width - r.length).fill('')]; });
+    if (rows.some(r => !String(r[idAt]))) throw new Error('Falta el identificador');
+    rows.forEach(r => tabs[req.tab].push(r.map((v, j) => shown(v, head[j]))));
   } else if (req.action === 'remove') {
-    if (tabs[req.tab]) tabs[req.tab] = tabs[req.tab].filter((r, i) => i === 0 || r[0] !== String(req.id));
+    const at = tabs[req.tab]?.[0].indexOf(ID_COL[req.tab]) ?? -1;
+    if (at >= 0) tabs[req.tab] = tabs[req.tab].filter((r, i) => i === 0 || r[at] !== String(req.id));
   } else if (req.action !== 'read') throw new Error('Acción desconocida');
   await mkdir(new URL('.', STORE), { recursive: true });
   await writeFile(STORE, JSON.stringify(tabs));
-  return { tabs };
+  return { version: VERSION, tabs };
 }
 
 createServer(async (req, res) => {
@@ -40,7 +47,7 @@ createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk;
     let out;
-    try { out = await fakeBridge(body); } catch (e) { out = { error: e.message }; }
+    try { out = await fakeBridge(body); } catch (e) { out = { version: VERSION, error: e.message }; }
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(out));
     return;
   }

@@ -81,7 +81,9 @@ Sin esto la web funciona igual, pero solo para leer. El puente es un pequeño sc
 
 «Cualquier usuario» significa que cualquiera puede llamar a esa URL, pero sin la clave del puente no hace nada. La clave va dentro de los datos cifrados de la web: solo la tiene quien sabe la contraseña del equipo. Si cambias la contraseña porque alguien deja el equipo, cambia también la clave (paso 1 y propiedad `TOKEN`).
 
-Si cambias el código del puente: **Implementar → Gestionar implementaciones → editar → Versión: nueva**. Así la URL no cambia.
+Si cambias el código del puente (por ejemplo, al actualizar este repositorio): abre el proyecto en <https://script.google.com/>, pega otra vez el contenido de [puente/puente.gs](puente/puente.gs), guarda y ve a **Implementar → Gestionar implementaciones → editar (lápiz) → Versión: Nueva versión → Implementar**. Así la URL no cambia y no hay que tocar los secretos.
+
+La web comprueba la versión del puente: si para guardar replays hace falta uno más nuevo, lo dice al pulsar **Guardar en el Excel**.
 
 ### 4. Primera publicación
 
@@ -95,7 +97,7 @@ Antes de guardar, cada uno elige quién es en **Apuntas como** (se recuerda en e
 
 | Dónde | Qué se apunta | Cómo se junta con el Excel |
 |---|---|---|
-| **Replays** | Arrastra las replays (`.rofl`, en `Documentos\League of Legends\Replays`), revisa fecha, rival y tipo y pulsa **Guardar en el Excel**. El archivo se lee en el navegador y no se sube. | Van a la pestaña «Replays»: 10 filas por partida (vuestros 5 y los 5 del rival). |
+| **Replays** | Arrastra las replays (`.rofl`, en `Documentos\League of Legends\Replays`), revisa fecha, rival y tipo y pulsa **Guardar en el Excel**. El archivo se lee en el navegador y no se sube. | Van a la pestaña «Replays»: 10 filas por partida (vuestros 5 y los 5 del rival), cada partida en un bloque con una raya gruesa encima, vuestras filas resaltadas, el resultado en verde o rojo y en gris lo que se repite. Pulsando una partida guardada se ve su resumen: marcador con iconos de hechizos, runas y objetos, gráficas y más datos. |
 | **Partidos** e **Inicio** | **Apuntar una serie**, o el marcador de un partido oficial que se quedó sin resultado. | Si el coach apunta esa serie en el Calendario, se muestra la suya y la de la web deja de contar. |
 | **Disponibilidad** | **Cambiar** en la tarjeta de cada uno y pulsar las horas: verde → rojo → vacío. | Solo para la semana que marca el Excel. Manda sobre el color del Excel esa semana. |
 | **Rivales** | Notas, bans y picks por rol en la ficha de cada rival, o de otros rivales sin ficha. | Se suman a lo que hay en la ficha del Excel. |
@@ -125,7 +127,7 @@ El script localiza los datos por sus títulos, no por celdas fijas. Se pueden a�
 | Karkup | Bloque `SOLARI ESPORTS` con `G1, G2…` y columnas `Kills, Deaths, Asists, KP%, Min, Cs, Dmg, Oro, Visión` |
 | Soloq | Fila `rol / jugador` (p. ej. `TOP / AZA`), `PRINCIPALES` y `COUNTERS` encima, tabla `Games / Campeón / Resultado …` |
 | Meta Comp | Bloques por tier (`Pick o Ban`, `Picks Muy Fuertes`…), `BLIND PICKS`, `Tier List …` |
-| Replays, Desde la web | Las crea y rellena el puente. Cabeceras: `Partida / Fecha / Rival / … / Visión` y `ID / Cuándo / Quién / Tipo / Para / Fecha / Campo / Valor` |
+| Replays, Desde la web | Las crea y rellena el puente. Cabeceras: `Fecha / Rival / Tipo / Duración / Equipo / … / Objetos / Torres / … / Partida` (la lista exacta está en `puente/puente.gs`) y `ID / Cuándo / Quién / Tipo / Para / Fecha / Campo / Valor` |
 | Horarios semanales | Bloques por jugador (`Lunes … Domingo`, horas `16:00-17:00`). Se lee el **color** de cada celda: verde puede, rojo no puede, amarillo «no me viene bien» |
 
 Si algo no se puede leer, la publicación sigue con el resto. El aviso aparece en el registro de la Action.

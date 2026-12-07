@@ -3,13 +3,30 @@
    a través del puente (Google Apps Script, carpeta puente/). Las pestañas del coach no se tocan nunca:
    la web junta lo suyo con lo apuntado aquí, y si el Excel ya tiene un dato, manda el del Excel. */
 const WEB_TAB = 'Desde la web', REPLAY_TAB = 'Replays';
-const REPLAY_HEADER = ['Partida', 'Fecha', 'Rival', 'Tipo', 'Lado', 'Resultado', 'Duración', 'Equipo', 'Jugador', 'Rol', 'Campeón', 'K', 'M', 'A', 'CS', 'Oro', 'Daño', 'Visión'];
+// Pestaña «Replays»: una fila por jugador y partida. Primero lo de la partida, luego lo del equipo,
+// luego lo de cada jugador; los objetivos del equipo y el código de la partida, al final.
+const REPLAY_HEADER = ['Fecha', 'Rival', 'Tipo', 'Duración', 'Equipo', 'Lado', 'Resultado', 'Rol', 'Jugador', 'Campeón', 'Nivel',
+  'K', 'M', 'A', 'CS', 'Oro', 'Daño', 'Daño recibido', 'Mitigado', 'Visión', 'Guardianes', 'Quitados', 'Control', 'Daño a torres',
+  'CC (s)', 'Muerto (s)', 'Multikill', 'Hechizos', 'Runas', 'Objetos', 'Torres', 'Dragones', 'Barones', 'Larvas', 'Heraldos', 'Inhibidores', 'Partida'];
+const MULTI = ['', '', 'Doble', 'Triple', 'Cuádruple', 'Pentakill'];
+// Nombre ↔ id de objetos, hechizos y runas (de Riot, en español), para guardar nombres legibles y volver a sacar los iconos
+const byName = obj => new Map(Object.entries(obj || {}).map(([id, v]) => [norm(Array.isArray(v) ? v[1] : v), id]));
+const ITEM_ID = byName(ICONS.items), SPELL_ID = byName(ICONS.spells), RUNE_ID = byName(ICONS.runes);
+const itemName = id => ICONS.items?.[id] || (id ? String(id) : '');
+const spellName = id => ICONS.spells?.[id]?.[1] || (id ? String(id) : '');
+const runeName = id => ICONS.runes?.[id]?.[1] || (id ? String(id) : '');
+const fromName = (map, text) => map.get(norm(text)) || (/^\d+$/.test(text) ? text : '');
+// Los 6 huecos de objetos y el abalorio aparte (en el Excel van seguidos, sin huecos vacíos)
+const TRINKETS = new Set(['3340', '3363', '3364', '3330', '3513']);
+const itemSlots = ids => { const t = ids.find(id => TRINKETS.has(id)) || '', rest = ids.filter(id => id && id !== t).slice(0, 6); return [...rest, ...Array(6 - rest.length).fill(''), t]; };
+const mmss = min => { const s = Math.round(min * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const toMin = v => { const m = String(v).match(/^(\d+):(\d{2})$/); return m ? +m[1] + m[2] / 60 : cellNum(v); };
 const BRIDGE = D.BRIDGE || null;
 const WHO_KEY = 'solari-hub-who';
 const WHO_OPTIONS = [...PLAYERS.map(p => p.name), 'Coach'];
 const BASE_SERIES = [...SERIES];
 const BASE_AVAIL = AVAIL.people.map(p => p[1]);
-const live = { busy: false };
+const live = { busy: false, version: 0 };
 let REPLAYS = [], WEB = [];
 state.avEdit = null;
 
@@ -33,17 +50,39 @@ function parseReplays(rows) {
   if (h < 0) return [];
   const head = rows[h].map(v => norm(String(v)));
   const C = Object.fromEntries(REPLAY_HEADER.map(n => [n, head.indexOf(norm(n))]));
+  const n = name => cellNum(C[name] < 0 ? '' : r0[C[name]]);
+  let r0;
   return rows.slice(h + 1).map(r => {
-    const v = n => C[n] < 0 ? '' : String(r[C[n]] ?? '').trim();
+    r0 = r;
+    const v = name => C[name] < 0 ? '' : String(r[C[name]] ?? '').trim();
     if (!v('Partida') || !v('Jugador')) return null;
+    const spells = v('Hechizos').split('+').map(s => fromName(SPELL_ID, s.trim()));
+    const [key, sub] = v('Runas').split('·').map(s => fromName(RUNE_ID, s.trim()));
     return {
-      id: v('Partida'), date: toIso(v('Fecha')), rival: v('Rival'), type: v('Tipo') || 'Scrim',
-      win: /^(v|w|gan)/i.test(v('Resultado')), min: cellNum(v('Duración')),
-      team: norm(v('Equipo')) === norm(TEAM) ? 'us' : 'them', name: v('Jugador'), role: v('Rol').toUpperCase(),
-      champ: champName(v('Campeón')) || v('Campeón'),
-      k: cellNum(v('K')), d: cellNum(v('M')), a: cellNum(v('A')), cs: cellNum(v('CS')), gold: cellNum(v('Oro')), dmg: cellNum(v('Daño')), vis: cellNum(v('Visión')),
+      id: v('Partida'), date: toIso(v('Fecha')), rival: v('Rival'), type: v('Tipo') || 'Scrim', min: toMin(v('Duración')),
+      team: norm(v('Equipo')) === norm(TEAM) ? 'us' : 'them', teamName: v('Equipo'), side: /^r/i.test(v('Lado')) ? '200' : '100',
+      win: /^(v|w|gan)/i.test(v('Resultado')), name: v('Jugador'), role: v('Rol').toUpperCase(),
+      champ: champName(v('Campeón')) || v('Campeón'), level: n('Nivel'),
+      k: n('K'), d: n('M'), a: n('A'), cs: n('CS'), gold: n('Oro'), dmg: n('Daño'), taken: n('Daño recibido'), mitigated: n('Mitigado'),
+      vis: n('Visión'), wards: n('Guardianes'), wardsKilled: n('Quitados'), control: n('Control'), turretDmg: n('Daño a torres'),
+      cc: n('CC (s)'), dead: n('Muerto (s)'), multi: Math.max(0, MULTI.indexOf(v('Multikill'))),
+      spells, keystone: key || '', sub: sub || '', items: itemSlots(v('Objetos') ? v('Objetos').split(',').map(s => fromName(ITEM_ID, s.trim())) : []),
+      obj: { towers: n('Torres'), dragons: n('Dragones'), barons: n('Barones'), grubs: n('Larvas'), heralds: n('Heraldos'), inhibs: n('Inhibidores') },
     };
   }).filter(Boolean);
+}
+// Partidas guardadas con la misma forma que una replay leída del archivo (para dibujar el mismo resumen)
+function savedGames() {
+  const by = REPLAYS.reduce((m, r) => m.set(r.id, [...(m.get(r.id) || []), r]), new Map());
+  return [...by.values()].map(rows => {
+    const ours = rows.find(r => r.team === 'us') || rows[0];
+    const teams = {};
+    rows.forEach(r => { teams[r.side] ||= r.obj; });
+    return {
+      id: ours.id, date: ours.date, rival: ours.rival, type: ours.type, min: ours.min, us: ours.side, win: ours.win, saved: true, teams,
+      players: rows.map(r => ({ ...r, team: r.side })),
+    };
+  }).sort((a, b) => b.date.localeCompare(a.date));
 }
 function parseWeb(rows) {
   const h = headerAt(rows, 'id', 'tipo');
@@ -91,6 +130,7 @@ async function bridge(action, extra = {}) {
   if (!res.ok) throw new Error(`el puente ha respondido ${res.status}`);
   const j = await res.json();
   if (j.error) throw new Error(j.error);
+  live.version = j.version || 1; // el puente antiguo no dice su versión
   loadWeb(j.tabs);
   return j;
 }
