@@ -125,18 +125,27 @@ En GitHub: **Actions → Publicar web → Run workflow**. Al terminar, la web es
 
 Pasa al equipo el enlace y, **por separado**, la contraseña.
 
-## Apuntar desde la web
+## Cambiar datos desde la web
 
-Antes de guardar, cada uno elige quién es en **Apuntas como** (se recuerda en ese dispositivo). Todo lo apuntado aparece con la etiqueta **web · nombre** y se puede quitar con **×**.
+Lo que apunta el coach en sus pestañas del Excel es la base, y **la web no lo modifica nunca**. Lo que se cambia en la web se guarda aparte, en la pestaña «Desde la web» del mismo Excel, una fila por cambio (quién, cuándo, qué y el valor nuevo), y la web lo pone encima de lo del Excel. Si un dato se ha cambiado varias veces, vale lo último.
 
-| Dónde | Qué se apunta | Cómo se junta con el Excel |
-|---|---|---|
-| **Partidos → Replays** | Arrastra las replays (`.rofl`, en `Documentos\League of Legends\Replays`), revisa fecha, rival y tipo y pulsa **Guardar en el Excel**. El archivo se lee en el navegador y no se sube. | Van a la pestaña «Replays»: 12 filas por partida: una fila por equipo con lo común (fecha, rival, tipo, duración, lado, resultado en verde o rojo, objetivos y código de la partida) y debajo sus 5 jugadores, solo con lo suyo. Cada partida empieza con una raya gruesa y vuestras filas van en naranja. Para corregir un dato común basta con cambiarlo en la fila del equipo. Pulsando una partida guardada se ve su resumen: marcador con iconos de hechizos, runas y objetos, gráficas y más datos. |
-| **Partidos** e **Inicio** | **Apuntar una serie**, o el marcador de un partido oficial que se quedó sin resultado. | Si el coach apunta esa serie en el Calendario, se muestra la suya y la de la web deja de contar. |
-| **Disponibilidad** | **Cambiar** en la tarjeta de cada uno y pulsar las horas: verde → rojo → vacío. | Solo para la semana que marca el Excel. Manda sobre el color del Excel esa semana. |
-| **Rivales** | Notas, bans y picks por rol en la ficha de cada rival, o de otros rivales sin ficha. | Se suman a lo que hay en la ficha del Excel. |
+- Debajo del título de cada sección pone de dónde sale lo que se ve: **Excel** (y de qué pestañas, con la hora a la que se leyó), **Web** o **Riot**.
+- Arriba se elige quién eres (se recuerda en ese dispositivo) y en **Cambios** está todo lo cambiado desde la web, con **Deshacer** en cada cambio: se quita su fila y vuelve lo que hubiera antes.
+- Lo cambiado aparece con la etiqueta **web · nombre**. Al abrirlo, cada campo cambiado dice qué pone en el Excel, y **Volver a lo del Excel** quita todos sus cambios.
+- Se ve al momento en la web de todos (al abrirse, la web lee las pestañas «Desde la web» y «Replays»).
 
-Lo apuntado se ve al momento en la web de todos (la web lee esas dos pestañas al abrirse). Sin puente, la sección Replays sigue permitiendo **copiar las filas** para pegarlas a mano.
+| Dónde | Qué se puede cambiar |
+|---|---|
+| **Partidos** | Lápiz en cada serie: fecha, rival, tipo, formato, resultado y nota, o quitarla. **+ Apuntar una serie** para una nueva (si el coach la apunta también en el Calendario, se queda la suya). |
+| **Inicio** | **Apuntar resultado** de un partido oficial que se quedó sin él. En el calendario, pulsar cualquier cosa para cambiar su fecha u hora o quitarla, y **+ Añadir** para entrenos, scrims, días que no podemos u otras cosas. |
+| **Rivales** | En cada ficha, **Cambiar fecha, elo o bans** y **+ Apunte** (notas, bans o picks por rol, que se suman a la ficha). También apuntes de rivales que aún no tienen ficha. |
+| **Jugadores → SoloQ** | Lápiz en cada jugador: campeones principales, counters y nota. Y el objetivo de partidas de la semana. |
+| **Disponibilidad** | **Cambiar** en la tarjeta de cada uno y pulsar las horas: verde → rojo → vacío. Vale para la semana que marca el Excel. |
+| **Partidos → Replays** | Arrastra las replays (`.rofl`, en `Documentos\League of Legends\Replays`), revisa fecha, rival y tipo y pulsa **Guardar en el Excel**. El archivo se lee en el navegador y no se sube. Van a la pestaña «Replays»: 12 filas por partida, una fila por equipo con lo común (fecha, rival, tipo, duración, lado, resultado en verde o rojo, objetivos y código de la partida) y debajo sus 5 jugadores, solo con lo suyo. Pulsando una partida guardada se ve su resumen. |
+
+Las estadísticas (Datos Scrims y Ligas, Matchups, Karkup, Tier Players, Meta) se siguen cambiando en el Excel. Sin puente, la web solo muestra, y la sección Replays permite **copiar las filas** para pegarlas a mano.
+
+En «Desde la web», cada fila es `ID / Cuándo / Quién / Tipo / Para / Fecha / Campo / Valor`. Tipos: `Serie` (cambio de una serie del Calendario: Para = rival y Fecha = fecha tal y como están en el Excel; Campo `Borrar` = quitada), `Resultado` (serie nueva), `Evento` (calendario), `Rival` (ficha), `Scouting` (apunte), `SoloQ` y `Disponibilidad`. Borrar una fila a mano en el Excel es lo mismo que deshacer ese cambio.
 
 Para ver qué saca de una replay sin abrir la web: `node test/replay.mjs "ruta\a\la\partida.rofl"`.
 

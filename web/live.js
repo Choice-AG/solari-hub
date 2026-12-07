@@ -1,7 +1,7 @@
 /* ---------------- CAMBIOS DESDE LA WEB ----------------
-   Lo que se apunta en la web se guarda en dos pestañas propias del Excel, «Replays» y «Desde la web»,
+   Lo que se apunta o se cambia en la web se guarda en dos pestañas propias del Excel, «Replays» y «Desde la web»,
    a través del puente (Google Apps Script, carpeta puente/). Las pestañas del coach no se tocan nunca:
-   la web junta lo suyo con lo apuntado aquí, y si el Excel ya tiene un dato, manda el del Excel. */
+   la web parte de lo suyo y le aplica encima lo cambiado aquí. */
 const WEB_TAB = 'Desde la web', REPLAY_TAB = 'Replays';
 // Pestaña «Replays»: una fila por jugador y partida. Primero lo de la partida, luego lo del equipo,
 // luego lo de cada jugador; los objetivos del equipo y el código de la partida, al final.
@@ -103,17 +103,126 @@ function parseWeb(rows) {
   })).filter(w => w.id && w.type);
 }
 
-// Junta lo apuntado en la web con lo del Excel
-function applyWeb() {
-  // Resultados: solo las series que el Excel aún no tiene (si el coach la apunta, manda la suya)
+/* --- Cambios hechos en la web ---
+   Cada cambio es una fila de «Desde la web»: Tipo (qué es), Para y Fecha (cuál), Campo y Valor (el dato nuevo).
+   Lo del Excel es la base y no se toca: la web le aplica encima estas filas y, si un dato se ha cambiado
+   varias veces, manda la última. Deshacer un cambio = quitar su fila (vuelve lo que hubiera antes). */
+const BASE_EVENTS = [...EVENTS];
+const BASE_SOLOQ = SOLOQ.players.map(p => ({ main: [...p.main], counters: [...p.counters], note: p.note || '' }));
+const BASE_TARGET = SOLOQ.target;
+const BASE_SCOUT = SCOUT.map(t => ({ elo: t.elo, bans: [...t.bans], date: t.date, time: t.time }));
+const EVENT_KINDS = { 'Entrenamiento': 'train', 'Scrim': 'note', 'Otro': 'note', 'No podemos': 'off' };
+const YES = v => /^(s[ií]|1|x)$/i.test(String(v).trim());
+const listOf = v => String(v).split(',').map(s => s.trim()).filter(Boolean).map(s => champName(s) || s);
+let HIDDEN = [];
+// El último cambio de cada dato (por Tipo, Para, Fecha y Campo)
+function latestOf(type) {
+  const m = new Map();
+  WEB.filter(w => w.type === type).forEach(w => m.set([norm(w.para), toIso(w.date) || norm(w.date), w.field].join('|'), w));
+  return [...m.values()];
+}
+const sameItem = (w, name, iso) => norm(w.para) === norm(name) && (toIso(w.date) || '') === (iso || '');
+const rowsFor = (type, name, iso) => WEB.filter(w => w.type === type && sameItem(w, name, iso));
+
+function applySeries() {
   const flagOf = r => BASE_SERIES.find(s => norm(s.r) === norm(r) && s.c)?.c || '';
+  // Series nuevas apuntadas en la web (si el coach la apunta también en el Excel, manda la suya)
   const extra = WEB.filter(w => w.type === 'Resultado').map(w => {
     const m = w.value.match(/^(\d+)\s*-\s*(\d+)$/), d = toIso(w.date);
     if (!m || !d || !w.para) return null;
     const comp = (w.field.match(/LKK|ACE/i) || [])[0]?.toUpperCase() || null;
     return { d, r: w.para, c: flagOf(w.para) || (comp ? 'ES' : ''), f: ((w.field.match(/BO\d/i) || [''])[0]).toUpperCase(), us: +m[1], them: +m[2], comp, web: w };
   }).filter(s => s && !BASE_SERIES.some(b => b.d === s.d && norm(b.r) === norm(s.r)));
-  SERIES.splice(0, SERIES.length, ...BASE_SERIES, ...extra);
+  const edits = latestOf('Serie');
+  HIDDEN = [];
+  const out = [];
+  [...BASE_SERIES, ...extra].forEach(base => {
+    const s = { ...base, key: { d: base.d, r: base.r } };
+    const mine = edits.filter(w => sameItem(w, base.r, base.d));
+    if (mine.length) {
+      s.orig = base; s.edits = {};
+      mine.forEach(w => {
+        const v = w.value;
+        if (w.field === 'Fecha') { if (toIso(v)) s.d = toIso(v); }
+        else if (w.field === 'Rival') { if (v) s.r = v; }
+        else if (w.field === 'Formato') s.f = v.toUpperCase();
+        else if (w.field === 'Resultado') { const m = v.match(/^(\d+)\s*-\s*(\d+)$/); if (m) { s.us = +m[1]; s.them = +m[2]; } }
+        else if (w.field === 'Tipo') s.comp = /^(LKK|ACE)$/i.test(v) ? v.toUpperCase() : null;
+        else if (w.field === 'Nota') s.note = v;
+        else if (w.field !== 'Borrar') return;
+        s.edits[w.field] = w;
+      });
+      if (s.r !== base.r) s.c = flagOf(s.r) || base.c;
+    }
+    (s.edits?.Borrar && YES(s.edits.Borrar.value) ? HIDDEN : out).push(s);
+  });
+  SERIES.splice(0, SERIES.length, ...out);
+}
+
+function applyEvents() {
+  const added = WEB.filter(w => w.type === 'Evento' && EVENT_KINDS[w.field] && toIso(w.date))
+    .map(w => ({ date: toIso(w.date), time: w.value, kind: EVENT_KINDS[w.field], title: w.para, web: w }));
+  const edits = latestOf('Evento').filter(w => !EVENT_KINDS[w.field]);
+  const out = [];
+  [...BASE_EVENTS, ...added].forEach(base => {
+    const name = base.rival || base.title;
+    const e = { ...base, key: { d: base.date, t: name } };
+    const mine = edits.filter(w => sameItem(w, name, base.date));
+    if (mine.length) {
+      e.orig = base; e.edits = {};
+      mine.forEach(w => {
+        if (w.field === 'Fecha') { if (toIso(w.value)) e.date = toIso(w.value); }
+        else if (w.field === 'Hora') e.time = w.value;
+        else if (w.field !== 'Borrar') return;
+        e.edits[w.field] = w;
+      });
+    }
+    if (!(e.edits?.Borrar && YES(e.edits.Borrar.value))) out.push(e);
+  });
+  EVENTS.splice(0, EVENTS.length, ...out);
+}
+
+function applySoloq() {
+  const edits = latestOf('SoloQ');
+  SOLOQ.players.forEach((p, i) => {
+    const b = BASE_SOLOQ[i] || { main: [], counters: [], note: '' };
+    Object.assign(p, { main: b.main, counters: b.counters, note: b.note, edits: {} });
+    edits.filter(w => norm(w.para) === norm(p.name)).forEach(w => {
+      if (w.field === 'Principales') p.main = listOf(w.value);
+      else if (w.field === 'Counters') p.counters = listOf(w.value);
+      else if (w.field === 'Nota') p.note = w.value;
+      else return;
+      p.edits[w.field] = w;
+    });
+  });
+  const t = edits.find(w => norm(w.para) === 'equipo' && w.field === 'Objetivo');
+  SOLOQ.target = t ? (parseInt(t.value, 10) || null) : BASE_TARGET;
+  SOLOQ.targetEdit = t || null;
+}
+
+function applyScout() {
+  const edits = latestOf('Rival');
+  SCOUT.forEach((t, i) => {
+    Object.assign(t, BASE_SCOUT[i], { edits: {} });
+    edits.filter(w => norm(w.para) === norm(t.name)).forEach(w => {
+      if (w.field === 'Elo medio') t.elo = w.value;
+      else if (w.field === 'Bans') t.bans = listOf(w.value);
+      else if (w.field === 'Fecha') { if (toIso(w.value)) t.date = toIso(w.value); }
+      else if (w.field === 'Hora') t.time = w.value;
+      else return;
+      t.edits[w.field] = w;
+    });
+    // Apuntes de scouting: se suman a la ficha
+    t.web = WEB.filter(x => x.type === 'Scouting' && norm(x.para) === norm(t.name));
+  });
+}
+
+// Junta lo apuntado en la web con lo del Excel
+function applyWeb() {
+  applySeries();
+  applyEvents();
+  applySoloq();
+  applyScout();
   // Disponibilidad: el último cambio de cada uno para la semana que marca el Excel
   AVAIL.people.forEach((p, i) => {
     const w = WEB.filter(x => x.type === 'Disponibilidad' && norm(x.para) === norm(p[0]) && x.field === AVAIL.week).pop();
@@ -122,8 +231,6 @@ function applyWeb() {
     p[1] = ok ? grid : BASE_AVAIL[i];
     p[2] = ok ? w : null;
   });
-  // Scouting: apuntes que se suman a la ficha de cada rival
-  SCOUT.forEach(t => { t.web = WEB.filter(x => x.type === 'Scouting' && norm(x.para) === norm(t.name)); });
 }
 function loadWeb(tabs) {
   REPLAYS = parseReplays(tabs?.[REPLAY_TAB] || []);
@@ -139,11 +246,12 @@ async function bridge(action, extra = {}) {
   const j = await res.json();
   if (j.error) throw new Error(j.error);
   live.version = j.version || 1; // el puente antiguo no dice su versión
+  live.readAt = new Date();
   loadWeb(j.tabs);
   return j;
 }
 // Al abrir, se leen al momento las pestañas de la web (lo apuntado hace un minuto ya sale)
-if (BRIDGE) bridge('read').then(() => rerender(), () => {});
+if (BRIDGE) bridge('read').then(() => { rerender(); drawTools(); }, () => {});
 
 function toast(msg, bad = false) {
   const el = document.getElementById('toast');
@@ -156,46 +264,251 @@ function toast(msg, bad = false) {
 async function save(action, extra, okMsg) {
   if (live.busy) return false;
   live.busy = true;
-  toast('Guardando en el Excel…');
+  toast('Guardando…');
   try { await bridge(action, extra); toast(okMsg); return true; }
   catch (e) { toast('No se ha podido guardar: ' + e.message, true); return false; }
-  finally { live.busy = false; rerender(); }
+  finally { live.busy = false; rerender(); drawTools(); if (EDITOR?.history) drawEditor(); }
+}
+// Quitar varias filas (el puente quita de una en una)
+async function removeRows(rows, okMsg) {
+  if (live.busy || !rows.length) return false;
+  live.busy = true;
+  toast('Guardando…');
+  try { for (const w of rows) await bridge('remove', { tab: WEB_TAB, id: w.id }); toast(okMsg); return true; }
+  catch (e) { toast('No se ha podido guardar: ' + e.message, true); return false; }
+  finally { live.busy = false; rerender(); drawTools(); if (EDITOR?.history) drawEditor(); }
 }
 const who = () => localStorage.getItem(WHO_KEY) || '';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const nowText = () => new Date().toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const webRow = (type, para, fecha, campo, valor) => [uid(), nowText(), who(), type, para, fecha, campo, valor];
 const addWeb = (row, okMsg) => save('append', { tab: WEB_TAB, rows: [row] }, okMsg);
+const canEdit = () => !!BRIDGE;
 
 /* --- piezas de interfaz que usan las vistas --- */
-const whoPicker = () => `<label>Apuntas como<select class="search" data-who>${['', ...WHO_OPTIONS].map(n => `<option value="${esc(n)}"${n === who() ? ' selected' : ''}>${n ? esc(n) : 'Elige quién eres'}</option>`).join('')}</select></label>`;
+const whoPicker = () => `<label class="who-pick">¿Quién eres?<select class="search" data-who>${['', ...WHO_OPTIONS].map(n => `<option value="${esc(n)}"${n === who() ? ' selected' : ''}>${n ? esc(n) : 'Elige'}</option>`).join('')}</select></label>`;
 const noBridge = () => '<p class="note">Para guardar desde la web falta conectar el puente con el Excel (ver README).</p>';
-const webBadge = w => `<span class="chip web" title="Apuntado desde la web${w.who ? ' por ' + esc(w.who) : ''}${w.when ? ', ' + esc(w.when) : ''}">web${w.who ? ' · ' + esc(w.who) : ''}</span>`;
-const rmWeb = w => BRIDGE ? `<button class="x" data-act="rmweb" data-id="${esc(w.id)}" title="Quitar (se borra de la pestaña «${WEB_TAB}»)" aria-label="Quitar">×</button>` : '';
+const webTitle = w => `${w.who || 'Alguien'} · ${w.when}`;
+const webBadge = (w, label = 'web') => `<span class="chip web" title="Cambiado en la web por ${esc(webTitle(w))}. El Excel sigue igual.">${esc(label)}${w.who ? ' · ' + esc(w.who) : ''}</span>`;
+// Marca de «cambiado en la web» de un elemento con varios cambios: la del más reciente
+const editBadge = edits => { const list = Object.values(edits || {}); return list.length ? webBadge(list.sort((a, b) => WEB.indexOf(a) - WEB.indexOf(b)).pop()) : ''; };
+const rmWeb = w => BRIDGE ? `<button class="x" data-act="rmweb" data-id="${esc(w.id)}" title="Quitar este apunte" aria-label="Quitar">×</button>` : '';
+const pencil = (act, attrs = '', label = 'Cambiar') => canEdit() ? `<button class="pen" data-act="${act}" ${attrs} title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : '';
 const teamList = () => `<datalist id="team-list">${[...new Set([...SERIES.map(s => s.r), ...EVENTS.filter(e => e.rival).map(e => e.rival), ...SCOUT.map(t => t.name)])].sort().map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
 const champList = () => `<datalist id="champ-list">${CHAMPIONS.map(c => `<option value="${esc(c)}">`).join('')}</datalist>`;
 
-// Formulario de resultado. Con `fixed` (un partido del calendario) solo pide el marcador.
-function resultForm(fixed = null) {
-  if (!BRIDGE) return fixed ? '' : noBridge();
-  const n = sel => [0, 1, 2, 3].map(i => `<option${i === sel ? ' selected' : ''}>${i}</option>`).join('');
-  const formats = [...new Set(['BO1', 'BO3', 'BO5', ...BASE_SERIES.map(s => s.f).filter(f => /^BO\d$/.test(f))])].sort();
-  const fmt = fixed?.comp ? 'BO3' : 'BO1';
-  return `<form class="replay-form edit-form" data-form="result">
-    ${fixed ? `<input type="hidden" name="date" value="${esc(fixed.date)}"><input type="hidden" name="rival" value="${esc(fixed.rival)}"><input type="hidden" name="comp" value="${esc(fixed.comp || '')}">`
-      : `<label>Fecha<input type="date" name="date" class="search" required value="${isoOf(TODAY)}"></label>
-         <label>Rival<input name="rival" class="search" list="team-list" required placeholder="Nombre del equipo"></label>
-         <label>Tipo<select name="comp" class="search"><option value="">Scrim</option><option>LKK</option><option>ACE</option></select></label>`}
-    <label>Formato<select name="f" class="search">${formats.map(f => `<option${f === fmt ? ' selected' : ''}>${f}</option>`).join('')}</select></label>
-    <label>Nosotros<select name="us" class="search">${n(fixed ? 2 : 1)}</select></label>
-    <label>Ellos<select name="them" class="search">${n(0)}</select></label>
-    ${whoPicker()}
-    <button class="go-btn">Guardar resultado</button>
-  </form>${fixed ? '' : teamList()}`;
+// De dónde sale lo que se ve en cada sección
+const SOURCES = {
+  inicio: { '': ['Calendario', 'LKK'] },
+  partidos: { series: ['Calendario'], replays: [] },
+  rivales: { '': ['Rival ACE', 'Rival LKK', 'Scrims', 'Calendario'] },
+  jugadores: { fichas: ['Matchups', 'Tier Players'], lkk: ['Karkup', 'Tier Players', 'LKK'], soloq: ['Soloq'] },
+  campeones: { nuestros: ['Datos Scrims', 'Datos Ligas', 'Matchups'], meta: ['Meta Comp'] },
+  disponibilidad: { '': ['Horarios semanales'] },
+};
+const EDITABLE = { inicio: 'resultados y calendario', partidos: 'las series', rivales: 'las fichas y los apuntes', jugadores: 'lo de SoloQ', disponibilidad: 'la disponibilidad de cada uno' };
+const readTime = d => d.toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function sourceLine(top, sub) {
+  const map = SOURCES[top] || {};
+  const tabs = map[sub] || map[Object.keys(map)[0]] || [];
+  const parts = [];
+  if (tabs.length) parts.push(`<span class="src excel" title="Lo apunta el coach en el Excel. Se vuelve a leer cada media hora.">Excel</span> ${tabs.map(esc).join(', ')} <span class="muted">· leído ${esc(readTime(new Date(UPDATED)))}</span>`);
+  if (top === 'jugadores' && sub === 'soloq' && SOLOQ.source === 'riot') parts.push('<span class="src riot" title="Partidas y ligas de la API de Riot, cada media hora">Riot</span> partidas y liga');
+  if (top === 'partidos' && sub === 'replays') parts.push(`<span class="src web">Web</span> pestaña «${REPLAY_TAB}», al momento`);
+  const n = WEB.length;
+  if (BRIDGE && (EDITABLE[top] || n)) parts.push(`<button class="linkish" data-act="history"><span class="src web">Web</span> ${n ? `${n} cambio${n === 1 ? '' : 's'} hecho${n === 1 ? '' : 's'} aquí` : 'cambios hechos aquí'}</button>`);
+  return parts.length ? `<p class="sources">${parts.join('<span class="sep">·</span>')}</p>` : '';
 }
 
-// Apuntes de scouting de un rival (los de la web) y el formulario para añadir más
+/* --- panel de edición: el mismo para todo --- */
+let EDITOR = null;
+function dialog() { return document.getElementById('editor'); }
+function openEditor(cfg) {
+  if (!BRIDGE) { toast('Para cambiar datos desde la web falta conectar el puente con el Excel', true); return; }
+  EDITOR = cfg;
+  drawEditor();
+  const d = dialog();
+  if (d && !d.open) d.showModal();
+}
+function closeEditor() { EDITOR = null; const d = dialog(); if (d?.open) d.close(); }
+function edField(f) {
+  const id = 'ed-' + norm(f.name);
+  const val = String(f.value ?? '');
+  const origText = f.orig == null ? null : String(f.orig);
+  const changed = origText != null && origText !== val;
+  let input;
+  if (f.type === 'select') input = `<select id="${id}" name="${esc(f.name)}" class="search">${f.options.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
+  else if (f.type === 'textarea') input = `<textarea id="${id}" name="${esc(f.name)}" class="search" rows="3" placeholder="${esc(f.placeholder || '')}">${esc(val)}</textarea>`;
+  else if (f.type === 'score') {
+    const [a, b] = val.split('-');
+    const opts = sel => [0, 1, 2, 3, 4, 5].map(i => `<option${String(i) === sel ? ' selected' : ''}>${i}</option>`).join('');
+    input = `<div class="score-in"><select id="${id}" name="${esc(f.name)}_a" class="search" aria-label="Nosotros">${opts(a)}</select><span>-</span><select name="${esc(f.name)}_b" class="search" aria-label="Ellos">${opts(b)}</select><small class="muted">nosotros - ellos</small></div>`;
+  } else input = `<input id="${id}" name="${esc(f.name)}" class="search" type="${f.type || 'text'}" value="${esc(val)}"${f.list ? ` list="${f.list}"` : ''}${f.required ? ' required' : ''} placeholder="${esc(f.placeholder || '')}" autocomplete="off">`;
+  return `<div class="ed-field${changed ? ' changed' : ''}"><label for="${id}">${esc(f.label || f.name)}</label>${input}
+    ${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}${changed ? `<small class="orig">En el Excel: ${esc(f.origLabel ?? (origText || 'vacío'))}</small>` : ''}</div>`;
+}
+function drawEditor() {
+  const d = dialog();
+  if (!d || !EDITOR) return;
+  const c = EDITOR.history ? historyView() : EDITOR;
+  const me = who();
+  const body = c.html || `${c.fields.map(edField).join('')}${c.note ? `<p class="note">${c.note}</p>` : ''}`;
+  const foot = c.fields ? `<footer>${me ? `<span class="note">Se guarda como <b>${esc(me)}</b> · <button type="button" class="linkish" data-act="whoreset">no soy yo</button></span>` : whoPicker()}
+      <div class="ed-actions">${c.remove ? `<button type="button" class="ghost danger" data-act="edremove">${esc(c.remove.label)}</button>` : ''}${c.restore?.length ? `<button type="button" class="ghost" data-act="edrestore">Volver a lo del Excel</button>` : ''}<button class="go-btn"${live.busy ? ' disabled' : ''}>${esc(c.saveLabel || 'Guardar')}</button></div></footer>` : '';
+  d.innerHTML = `<form class="ed" data-form="editor" novalidate>
+    <header><div><span class="eyebrow">${c.kicker || ''}</span><h2>${esc(c.title)}</h2></div><button type="button" class="x" data-act="edclose" aria-label="Cerrar">×</button></header>
+    <div class="ed-body">${body}</div>${foot}</form>${teamList()}${champList()}`;
+}
+async function submitEditor(form) {
+  const c = EDITOR;
+  if (!c?.fields) return;
+  if (!who()) { toast('Elige antes quién eres', true); form.querySelector('[data-who]')?.focus(); return; }
+  const fd = new FormData(form), v = {};
+  c.fields.forEach(f => { v[f.name] = f.type === 'score' ? `${fd.get(f.name + '_a')}-${fd.get(f.name + '_b')}` : String(fd.get(f.name) ?? '').trim(); });
+  const err = c.check?.(v);
+  if (err) { toast(err, true); return; }
+  const changed = c.fields.filter(f => v[f.name] !== String(f.value ?? ''));
+  const rows = c.rows(v, changed);
+  if (!rows.length) { closeEditor(); toast('No había nada que cambiar'); return; }
+  if (await save('append', { tab: WEB_TAB, rows }, c.ok || 'Guardado ✓')) closeEditor();
+}
+
+/* --- qué se puede cambiar y cómo se guarda --- */
+const FORMATS = () => [...new Set(['BO1', 'BO2', 'BO3', 'BO5', ...BASE_SERIES.map(s => s.f).filter(f => /^BO\d$/.test(f))])].sort();
+const showDate = iso => iso ? toDmy(iso) : '';
+// Serie: `s` una de SERIES, o nada para apuntar una nueva (con `pre` para rellenar fecha, rival y tipo)
+function serieEditor(s, pre = {}) {
+  const o = s?.orig || s;
+  const isNew = !s;
+  const fromWeb = s?.web;
+  const all = s ? rowsFor('Serie', s.key.r, s.key.d) : [];
+  return {
+    kicker: isNew ? 'Nueva serie' : fromWeb ? 'Serie apuntada en la web' : 'Serie del Excel · Calendario',
+    title: isNew ? (pre.r ? `Resultado contra ${pre.r}` : 'Apuntar una serie') : `${s.r} · ${fmtShort(s.d)}`,
+    fields: [
+      { name: 'Fecha', type: 'date', value: s?.d || pre.d || isoOf(TODAY), orig: s && !fromWeb ? o.d : null, origLabel: s && showDate(o.d) },
+      { name: 'Rival', value: s?.r || pre.r || '', list: 'team-list', required: true, placeholder: 'Nombre del equipo', orig: s && !fromWeb ? o.r : null },
+      { name: 'Tipo', type: 'select', options: [['', 'Scrim'], 'LKK', 'ACE'], value: s?.comp || pre.comp || '', orig: s && !fromWeb ? (o.comp || '') : null, origLabel: s && (o.comp || 'Scrim') },
+      { name: 'Formato', type: 'select', options: FORMATS(), value: s?.f || (pre.comp ? 'BO3' : 'BO1'), orig: s && !fromWeb ? o.f : null },
+      { name: 'Resultado', type: 'score', value: s ? `${s.us}-${s.them}` : pre.comp ? '2-0' : '1-0', orig: s && !fromWeb ? `${o.us}-${o.them}` : null },
+      { name: 'Nota', type: 'textarea', value: s?.note || '', orig: s && !fromWeb ? (o.note || '') : null, placeholder: 'Opcional' },
+    ],
+    note: isNew ? 'Se guarda aparte, en la pestaña «Desde la web». Si el coach la apunta también en el Calendario, se queda la suya.'
+      : fromWeb ? 'Apuntada desde la web: no está en el Calendario del Excel.'
+      : 'Lo que cambies se guarda aparte, en «Desde la web»: el Calendario del Excel no se toca.',
+    check: v => !toIso(v.Fecha) ? 'Falta la fecha' : !v.Rival ? 'Falta el rival' : '',
+    rows: (v, changed) => {
+      const tipo = v.Tipo || 'Scrim';
+      if (isNew) {
+        const r = [webRow('Resultado', v.Rival, toDmy(v.Fecha), [v.Formato, v.Tipo].filter(Boolean).join(' '), v.Resultado)];
+        if (v.Nota) r.push(webRow('Serie', v.Rival, toDmy(v.Fecha), 'Nota', v.Nota));
+        return r;
+      }
+      return changed.map(f => webRow('Serie', s.key.r, toDmy(s.key.d), f.name, f.name === 'Fecha' ? toDmy(v.Fecha) : f.name === 'Tipo' ? tipo : v[f.name]));
+    },
+    ok: isNew ? 'Serie apuntada ✓' : 'Serie cambiada ✓',
+    remove: isNew ? null : { label: 'Quitar esta serie', run: () => fromWeb
+      ? removeRows([fromWeb, ...all], 'Serie quitada ✓')
+      : save('append', { tab: WEB_TAB, rows: [webRow('Serie', s.key.r, toDmy(s.key.d), 'Borrar', 'Sí')] }, 'Serie quitada ✓ (en el Excel sigue)') },
+    restore: fromWeb ? null : all,
+  };
+}
+// Calendario: `e` uno de EVENTS, o nada para añadir (con `pre.d` para el día)
+function eventEditor(e, pre = {}) {
+  if (!e) return {
+    kicker: 'Calendario', title: 'Añadir al calendario',
+    fields: [
+      { name: 'Fecha', type: 'date', value: pre.d || isoOf(TODAY) },
+      { name: 'Qué', type: 'select', options: Object.keys(EVENT_KINDS), value: 'Entrenamiento' },
+      { name: 'Texto', value: '', placeholder: 'Opcional: «vs Team X», «Revisión de VOD»…', list: 'team-list' },
+      { name: 'Hora', type: 'time', value: '' },
+    ],
+    note: 'Se guarda aparte, en la pestaña «Desde la web»: el Calendario del Excel no se toca.',
+    check: v => !toIso(v.Fecha) ? 'Falta la fecha' : v['Qué'] === 'Otro' && !v.Texto ? 'Escribe qué es' : '',
+    rows: v => {
+      const k = v['Qué'];
+      const title = k === 'Otro' ? v.Texto : v.Texto ? `${k} ${v.Texto}` : k;
+      return [webRow('Evento', title, toDmy(v.Fecha), k, v.Hora)];
+    },
+    ok: 'Añadido al calendario ✓',
+  };
+  const o = e.orig || e;
+  const name = e.rival || e.title;
+  const all = rowsFor('Evento', e.key.t, e.key.d).filter(w => !EVENT_KINDS[w.field]);
+  return {
+    kicker: e.web ? 'Apuntado en la web' : e.kind === 'match' ? `Partido oficial · ${esc(e.comp || '')} ${esc(e.round || '')}` : 'Calendario del Excel',
+    title: name,
+    fields: [
+      { name: 'Fecha', type: 'date', value: e.date, orig: e.web ? null : o.date, origLabel: showDate(o.date) },
+      { name: 'Hora', type: 'time', value: /^\d{1,2}:\d{2}$/.test(e.time || '') ? e.time.padStart(5, '0') : '', orig: e.web ? null : (o.time || '').padStart(o.time ? 5 : 0, '0'), hint: e.time && !/^\d{1,2}:\d{2}$/.test(e.time) ? `Ahora: ${e.time}` : '' },
+    ],
+    note: e.web ? '' : 'Lo que cambies se guarda aparte, en «Desde la web»: el Calendario del Excel no se toca.',
+    rows: (v, changed) => changed.map(f => webRow('Evento', e.key.t, toDmy(e.key.d), f.name, f.name === 'Fecha' ? toDmy(v.Fecha) : v.Hora)),
+    ok: 'Calendario cambiado ✓',
+    remove: { label: 'Quitar del calendario', run: () => e.web
+      ? removeRows([e.web, ...all], 'Quitado ✓')
+      : save('append', { tab: WEB_TAB, rows: [webRow('Evento', e.key.t, toDmy(e.key.d), 'Borrar', 'Sí')] }, 'Quitado del calendario ✓ (en el Excel sigue)') },
+    restore: e.web ? null : all,
+  };
+}
+function soloqEditor(i) {
+  const p = SOLOQ.players[i], b = BASE_SOLOQ[i] || { main: [], counters: [], note: '' };
+  return {
+    kicker: `SoloQ · ${ROLES[p.role] || ''}`, title: p.name,
+    fields: [
+      { name: 'Principales', value: p.main.join(', '), orig: b.main.join(', '), list: 'champ-list', hint: 'Campeones separados por comas' },
+      { name: 'Counters', value: p.counters.join(', '), orig: b.counters.join(', '), list: 'champ-list', hint: 'Campeones separados por comas' },
+      { name: 'Nota', type: 'textarea', value: p.note || '', orig: b.note },
+    ],
+    note: 'Las partidas y la liga salen solas de Riot. Esto se guarda aparte, en «Desde la web»: la pestaña Soloq del Excel no se toca.',
+    rows: (v, changed) => changed.map(f => webRow('SoloQ', p.name, '', f.name, f.name === 'Nota' ? v.Nota : listOf(v[f.name]).join(', '))),
+    ok: `SoloQ de ${p.name} cambiado ✓`,
+    restore: WEB.filter(w => w.type === 'SoloQ' && norm(w.para) === norm(p.name)),
+  };
+}
+function targetEditor() {
+  return {
+    kicker: 'SoloQ', title: 'Objetivo de partidas por semana',
+    fields: [{ name: 'Objetivo', type: 'number', value: SOLOQ.target ?? '', orig: BASE_TARGET ?? '' }],
+    check: v => v.Objetivo && !(+v.Objetivo > 0) ? 'Pon un número' : '',
+    rows: (v, changed) => changed.map(() => webRow('SoloQ', 'Equipo', '', 'Objetivo', v.Objetivo)),
+    ok: 'Objetivo cambiado ✓',
+    restore: WEB.filter(w => w.type === 'SoloQ' && norm(w.para) === 'equipo'),
+  };
+}
+function rivalEditor(i) {
+  const t = SCOUT[i], b = BASE_SCOUT[i];
+  return {
+    kicker: `Ficha de rival · ${esc(t.ctx)}`, title: t.name,
+    fields: [
+      { name: 'Fecha', type: 'date', value: t.date || '', orig: b.date || '', origLabel: showDate(b.date) },
+      { name: 'Hora', value: t.time || '', orig: b.time || '', placeholder: '20:00' },
+      { name: 'Elo medio', value: t.elo || '', orig: b.elo || '' },
+      { name: 'Bans', value: t.bans.join(', '), orig: b.bans.join(', '), list: 'champ-list', hint: 'Campeones separados por comas' },
+    ],
+    note: 'Se guarda aparte, en «Desde la web»: la ficha del Excel no se toca. Para apuntar picks o notas, usa «+ Apunte».',
+    rows: (v, changed) => changed.map(f => webRow('Rival', t.name, '', f.name, f.name === 'Fecha' ? (v.Fecha ? toDmy(v.Fecha) : '') : f.name === 'Bans' ? listOf(v.Bans).join(', ') : v[f.name])),
+    ok: 'Ficha cambiada ✓',
+    restore: WEB.filter(w => w.type === 'Rival' && norm(w.para) === norm(t.name)),
+  };
+}
 const SCOUT_FIELDS = ['Nota', 'Ban', 'Pick TOP', 'Pick JNG', 'Pick MID', 'Pick ADC', 'Pick SUP'];
+function noteEditor(rival = '') {
+  return {
+    kicker: 'Apunte de scouting', title: rival || 'Apunte sobre un rival',
+    fields: [
+      ...(rival ? [] : [{ name: 'Rival', value: '', list: 'team-list', required: true, placeholder: 'Nombre del equipo' }]),
+      { name: 'Qué', type: 'select', options: SCOUT_FIELDS, value: 'Nota' },
+      { name: 'Apunte', value: '', list: 'champ-list', placeholder: 'Campeón o nota', required: true },
+    ],
+    note: 'Se suma a la ficha. Se guarda en «Desde la web».',
+    check: v => !v.Apunte ? 'Escribe el apunte' : !rival && !v.Rival ? 'Falta el rival' : '',
+    rows: v => [webRow('Scouting', rival || v.Rival, '', v['Qué'], v['Qué'] === 'Nota' ? v.Apunte : (champName(v.Apunte) || v.Apunte))],
+    ok: 'Apunte guardado ✓',
+  };
+}
+
+// Apuntes de scouting de un rival (los de la web), con su botón para añadir más
 function webNotes(list) {
   if (!list.length) return '';
   return `<ul class="web-notes">${list.map(w => {
@@ -203,29 +516,55 @@ function webNotes(list) {
     return `<li><span class="eyebrow">${esc(w.field)}</span> ${isChamp ? champ(champName(w.value)) : esc(w.value)} ${webBadge(w)} ${rmWeb(w)}</li>`;
   }).join('')}</ul>`;
 }
-function scoutForm(rival = '') {
-  if (!BRIDGE) return '';
-  return `<form class="replay-form edit-form" data-form="scout">
-    ${rival ? `<input type="hidden" name="rival" value="${esc(rival)}">` : `<label>Rival<input name="rival" class="search" list="team-list" required placeholder="Nombre del equipo"></label>`}
-    <label>Qué<select name="field" class="search">${SCOUT_FIELDS.map(f => `<option>${f}</option>`).join('')}</select></label>
-    <label style="flex:1 1 180px">Apunte<input name="value" class="search" list="champ-list" required placeholder="Campeón o nota"></label>
-    ${whoPicker()}
-    <button class="go-btn">Añadir</button>
-  </form>`;
-}
 function scoutWebBlock(t) {
   const notes = webNotes(t.web || []);
-  if (!notes && !BRIDGE) return '';
-  return `<div class="web-block">${notes ? `<span class="eyebrow">Apuntes del equipo</span>${notes}` : ''}${BRIDGE ? `<details class="add"><summary>+ Añadir apunte</summary>${scoutForm(t.name)}</details>` : ''}</div>`;
+  return notes ? `<div class="web-block"><span class="eyebrow">Apuntes del equipo</span>${notes}</div>` : '';
 }
 function otherScoutPanel() {
   const others = WEB.filter(w => w.type === 'Scouting' && !SCOUT.some(t => norm(t.name) === norm(w.para)));
   if (!others.length && !BRIDGE) return '';
   const byRival = others.reduce((m, w) => m.set(w.para, [...(m.get(w.para) || []), w]), new Map());
-  return `<section class="panel"><div class="panel-head"><h2>Apuntes de otros rivales</h2><span class="note">Equipos que aún no tienen ficha</span></div>
-    ${[...byRival].map(([r, list]) => `<div class="web-block"><h3>${esc(r)}</h3>${webNotes(list)}</div>`).join('')}
-    ${scoutForm()}${teamList()}</section>`;
+  return `<section class="panel"><div class="panel-head"><h2>Apuntes de otros rivales</h2>${BRIDGE ? '<button class="ghost" data-act="addnote">+ Apunte</button>' : ''}</div>
+    ${byRival.size ? [...byRival].map(([r, list]) => `<div class="web-block"><h3>${esc(r)}</h3>${webNotes(list)}</div>`).join('') : '<p class="note">De equipos que aún no tienen ficha en el Excel.</p>'}</section>`;
 }
+
+/* --- historial: todo lo cambiado desde la web, con deshacer --- */
+function describe(w) {
+  const f = w.field.toLowerCase(), val = w.value || 'vacío';
+  switch (w.type) {
+    case 'Resultado': return `Nueva serie: <b>${esc(w.para)}</b> ${esc(w.value)} (${esc(w.date)}${w.field ? ', ' + esc(w.field) : ''})`;
+    case 'Serie': return w.field === 'Borrar' ? `Quitada la serie contra <b>${esc(w.para)}</b> del ${esc(w.date)}` : `Serie contra <b>${esc(w.para)}</b> del ${esc(w.date)}: ${esc(f)} → <b>${esc(val)}</b>`;
+    case 'Evento': return EVENT_KINDS[w.field] ? `Calendario: <b>${esc(w.para)}</b> el ${esc(w.date)}${w.value ? ' a las ' + esc(w.value) : ''}`
+      : w.field === 'Borrar' ? `Quitado del calendario: <b>${esc(w.para)}</b> (${esc(w.date)})` : `Calendario, <b>${esc(w.para)}</b> (${esc(w.date)}): ${esc(f)} → <b>${esc(val)}</b>`;
+    case 'SoloQ': return norm(w.para) === 'equipo' ? `SoloQ: objetivo → <b>${esc(val)}</b>` : `SoloQ de <b>${esc(w.para)}</b>: ${esc(f)} → <b>${esc(val)}</b>`;
+    case 'Rival': return `Ficha de <b>${esc(w.para)}</b>: ${esc(f)} → <b>${esc(val)}</b>`;
+    case 'Scouting': return `Apunte sobre <b>${esc(w.para)}</b>: ${esc(w.field)} ${esc(w.value)}`;
+    case 'Disponibilidad': return `Disponibilidad de <b>${esc(w.para)}</b> (${esc(w.field.replace(/^S/, 's'))})`;
+    default: return `${esc(w.type)}: ${esc(w.para)} ${esc(w.field)} ${esc(w.value)}`;
+  }
+}
+function historyView() {
+  const list = [...WEB].reverse();
+  const rows = list.map(w => `<li><div><span>${describe(w)}</span><small class="muted">${esc(w.who || 'Alguien')} · ${esc(w.when)}</small></div>${BRIDGE ? `<button type="button" class="ghost" data-act="rmweb" data-id="${esc(w.id)}" title="Quita este cambio: vuelve lo que hubiera antes">Deshacer</button>` : ''}</li>`).join('');
+  return {
+    kicker: 'De dónde sale cada cosa', title: 'Datos y cambios',
+    html: `<ul class="origin">
+        <li><span class="src excel">Excel</span><div><b>Lo que apunta el coach</b> en sus pestañas (Calendario, fichas de rivales, Soloq, Horarios…). La web lo lee cada media hora y <b>nunca lo modifica</b>. Último: ${esc(readTime(new Date(UPDATED)))}.</div></li>
+        <li><span class="src web">Web</span><div><b>Lo que se cambia aquí</b>: se guarda al momento en la pestaña «${WEB_TAB}» del mismo Excel, una fila por cambio, y se pone encima de lo del Excel. Si algo se ha cambiado varias veces, vale lo último. Al deshacer un cambio, vuelve lo de antes.</div></li>
+        ${SOLOQ.source === 'riot' ? '<li><span class="src riot">Riot</span><div><b>SoloQ</b>: partidas y liga de cada uno, de la API de Riot, cada media hora.</div></li>' : ''}
+      </ul>
+      <h3 class="eyebrow" style="margin:18px 0 8px">Cambios hechos desde la web (${WEB.length})</h3>
+      ${rows ? `<ul class="changes">${rows}</ul>` : '<p class="note">Todavía no se ha cambiado nada desde la web.</p>'}`,
+  };
+}
+
+/* --- arriba: quién eres y cambios --- */
+function drawTools() {
+  const el = document.getElementById('tools');
+  if (!el || !el.insertAdjacentHTML) return;
+  el.innerHTML = BRIDGE ? `${whoPicker()}<button type="button" class="ghost tool-btn" data-act="history" title="De dónde sale cada dato y qué se ha cambiado desde la web">Cambios${WEB.length ? ` <b>${WEB.length}</b>` : ''}</button>` : '';
+}
+drawTools();
 
 // Tarjeta de disponibilidad de una persona; con «Cambiar» las celdas se pueden pulsar
 const AV_CLASS = v => v === 'g' ? 'g' : v === 'r' ? 'r' : 'n';
@@ -242,10 +581,10 @@ function availCard([name, grid, w], head) {
         : `<div class="c ${AV_CLASS(v)}" title="${AV_TITLE(v)}"></div>`;
     }
   });
-  const tools = ed ? `<div class="replay-form edit-form">${whoPicker()}
+  const tools = ed ? `<div class="replay-form edit-form">${who() ? '' : whoPicker()}
       <button class="ghost" data-act="avall" data-v="g">Todo verde</button><button class="ghost" data-act="avall" data-v="-">Vaciar</button>
       <button class="go-btn" data-act="avsave">Guardar</button><button class="ghost" data-act="avcancel">Cancelar</button></div>
-      <p class="note">Pulsa cada hora: verde (puede) → rojo (no puede) → sin rellenar. Vale para la ${esc(AVAIL.week.replace(/^S/, 's'))}.</p>`
+      <p class="note">Pulsa cada hora: verde (puede) → rojo (no puede) → sin rellenar. Vale para la ${esc(AVAIL.week.replace(/^S/, 's'))}. Se guarda en «${WEB_TAB}»; el Excel no se toca.</p>`
     : BRIDGE && AVAIL.hours.length ? `<button class="ghost" data-act="avedit" data-name="${esc(name)}">Cambiar</button>` : '';
   if (!grid && !ed) return `<section class="panel"><div class="panel-head"><h3>${esc(name)}</h3><div class="chips"><span class="chip warn">Sin rellenar</span>${BRIDGE && AVAIL.hours.length ? `<button class="ghost" data-act="avedit" data-name="${esc(name)}">Rellenar</button>` : ''}</div></div></section>`;
   return `<section class="panel"><div class="panel-head"><h3>${esc(name)}</h3><div class="chips">${w ? webBadge(w) : ''}${grid ? '' : '<span class="chip warn">Sin rellenar</span>'}${ed ? '' : tools}</div></div>
@@ -253,32 +592,44 @@ function availCard([name, grid, w], head) {
 }
 
 /* --- acciones --- */
-document.addEventListener('change', e => { if (e.target.matches?.('[data-who]')) { localStorage.setItem(WHO_KEY, e.target.value); document.querySelectorAll('[data-who]').forEach(s => { s.value = e.target.value; }); } });
+document.addEventListener('change', e => {
+  if (e.target.matches?.('[data-who]')) {
+    localStorage.setItem(WHO_KEY, e.target.value);
+    document.querySelectorAll('[data-who]').forEach(s => { s.value = e.target.value; });
+    if (EDITOR) drawEditor();
+  }
+});
 document.addEventListener('submit', async e => {
   const f = e.target.closest?.('form[data-form]');
   if (!f) return;
   e.preventDefault();
-  if (!who()) { toast('Elige antes quién eres en «Apuntas como»', true); return; }
-  const v = Object.fromEntries(new FormData(f));
-  if (f.dataset.form === 'result') {
-    const rival = v.rival.trim();
-    if (!v.date || !rival) { toast('Falta la fecha o el rival', true); return; }
-    await addWeb(webRow('Resultado', rival, toDmy(v.date), [v.f, v.comp].filter(Boolean).join(' '), `${v.us}-${v.them}`), `Resultado guardado: ${rival} ${v.us}-${v.them} ✓`);
-  } else if (f.dataset.form === 'scout') {
-    const text = v.value.trim(), rival = v.rival.trim();
-    if (!text || !rival) return;
-    const value = v.field === 'Nota' ? text : (champName(text) || text);
-    await addWeb(webRow('Scouting', rival, '', v.field, value), 'Apunte guardado ✓');
-  }
+  if (f.dataset.form === 'editor') await submitEditor(f);
 });
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-act]');
   if (!t) return;
-  const ed = state.avEdit;
+  const ed = state.avEdit, i = +t.dataset.i;
   switch (t.dataset.act) {
     case 'rmweb':
-      if (confirm('¿Quitar este apunte? Se borra de la pestaña «' + WEB_TAB + '» del Excel.')) await save('remove', { tab: WEB_TAB, id: t.dataset.id }, 'Quitado ✓');
+      if (confirm('¿Deshacer este cambio? Se quita su fila de la pestaña «' + WEB_TAB + '» y vuelve lo que hubiera antes.')) await removeRows([{ id: t.dataset.id }], 'Deshecho ✓');
       break;
+    case 'history': openEditor({ history: true }); break;
+    case 'edclose': closeEditor(); break;
+    case 'whoreset': localStorage.removeItem(WHO_KEY); drawTools(); drawEditor(); break;
+    case 'edremove':
+      if (EDITOR?.remove && confirm(EDITOR.remove.label + '? Se puede deshacer desde «Cambios».')) { const run = EDITOR.remove.run; if (await run()) closeEditor(); }
+      break;
+    case 'edrestore':
+      if (EDITOR?.restore?.length && confirm('¿Volver a lo que pone el Excel? Se quitan los cambios hechos aquí a esto.')) { if (await removeRows(EDITOR.restore, 'Vuelve a estar como en el Excel ✓')) closeEditor(); }
+      break;
+    case 'addserie': openEditor(serieEditor(null, t.dataset.r ? { d: t.dataset.d, r: t.dataset.r, comp: t.dataset.comp } : {})); break;
+    case 'edserie': openEditor(serieEditor(SERIES[i])); break;
+    case 'addev': openEditor(eventEditor(null, { d: t.dataset.d })); break;
+    case 'edev': openEditor(eventEditor(EVENTS[i])); break;
+    case 'edsoloq': openEditor(soloqEditor(i)); break;
+    case 'edtarget': openEditor(targetEditor()); break;
+    case 'edrival': openEditor(rivalEditor(i)); break;
+    case 'addnote': openEditor(noteEditor(t.dataset.r || '')); break;
     case 'avedit': {
       const p = AVAIL.people.find(x => x[0] === t.dataset.name);
       state.avEdit = { name: p[0], grid: (p[1] || AVAIL.hours.map(() => '-------')).map(s => s.replace(/y/g, '-')) };
@@ -292,8 +643,10 @@ document.addEventListener('click', async e => {
     case 'avall': ed.grid = ed.grid.map(() => t.dataset.v.repeat(7)); rerender(); break;
     case 'avcancel': state.avEdit = null; rerender(); break;
     case 'avsave':
-      if (!who()) { toast('Elige antes quién eres en «Apuntas como»', true); break; }
+      if (!who()) { toast('Elige antes quién eres', true); break; }
       if (await addWeb(webRow('Disponibilidad', ed.name, '', AVAIL.week, ed.grid.join('/')), `Disponibilidad de ${ed.name} guardada ✓`)) { state.avEdit = null; rerender(); }
       break;
   }
 });
+// Cerrar el panel al pulsar fuera de él
+document.getElementById('editor')?.addEventListener?.('click', e => { if (e.target.id === 'editor') closeEditor(); });

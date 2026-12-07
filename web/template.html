@@ -87,6 +87,13 @@ button { font: inherit; color: inherit; }
   body { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+/* arriba a la derecha: quién eres y cambios */
+.tools { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.tools .who-pick { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); }
+.tools .search { padding: 5px 8px; font-size: .85rem; flex: none; }
+.tool-btn b { color: var(--accent); }
+@media (max-width: 1180px) { .tools .who-pick { font-size: 0; gap: 0; } }
+@media (min-width: 721px) and (max-width: 1000px) { .brand span { display: none; } .nav a { padding: 8px 9px; } .nav a span[data-short] { font-size: 0; } .nav a span[data-short]::after { content: attr(data-short); font-size: .92rem; } }
 /* Subapartados dentro de una sección */
 .subnav { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; margin-top: -6px; }
 .subnav::-webkit-scrollbar { display: none; }
@@ -390,6 +397,61 @@ details.add > summary::-webkit-details-marker { display: none; }
 details.add[open] > summary { margin-bottom: 8px; }
 .web-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .88rem; }
 .web-notes li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* de dónde sale cada cosa */
+.sources { margin: -4px 0 0; font-size: .82rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.sources .sep { opacity: .5; }
+.sources .linkish { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.sources .linkish:hover { color: var(--fg); }
+.src { display: inline-block; font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; }
+.src.excel { background: rgba(33,163,102,.16); color: #23a566; }
+.src.web { background: var(--accent-soft); color: var(--accent); }
+.src.riot { background: rgba(209,54,57,.14); color: #d84a4d; }
+
+/* botón de cambiar (lápiz) */
+.pen { background: none; border: 0; padding: 3px; margin-left: 4px; cursor: pointer; color: var(--muted); border-radius: 6px; vertical-align: middle; line-height: 0; }
+.pen svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pen:hover { color: var(--accent); background: var(--accent-soft); }
+button.ev { border: 0; font: inherit; text-align: left; cursor: pointer; color: inherit; width: 100%; }
+button.ev:hover { outline: 1px solid var(--accent); }
+.cal .ev.edited { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* panel para cambiar datos: a la derecha en el ordenador, desde abajo en el móvil */
+dialog.drawer { border: 0; padding: 0; margin: 0 0 0 auto; height: 100%; max-height: none; width: min(440px, 100vw); background: var(--surface); color: var(--fg); box-shadow: -12px 0 40px rgba(0,0,0,.35); }
+dialog.drawer::backdrop { background: rgba(5,8,14,.55); }
+dialog.drawer[open] { animation: slide-in .18s ease-out; }
+@keyframes slide-in { from { transform: translateX(30px); opacity: 0; } }
+.ed { display: grid; grid-template-rows: auto 1fr auto; height: 100%; }
+.ed > header { display: flex; justify-content: space-between; align-items: start; gap: 10px; padding: 18px 20px 12px; border-bottom: 1px solid var(--line); }
+.ed > header h2 { font-size: 1.2rem; margin-top: 2px; }
+.ed > header .x { font-size: 1.6rem; }
+.ed-body { overflow-y: auto; padding: 16px 20px; display: grid; gap: 14px; align-content: start; }
+.ed-field { display: grid; gap: 5px; }
+.ed-field > label { font-size: .8rem; font-weight: 600; color: var(--muted); }
+.ed-field .search { max-width: none; width: 100%; flex: none; }
+.ed-field textarea.search { resize: vertical; }
+.ed-field.changed > label::after { content: ' · cambiado aquí'; color: var(--accent); font-weight: 500; }
+.ed-field .orig { color: var(--muted); font-size: .78rem; }
+.score-in { display: flex; align-items: center; gap: 8px; }
+.score-in .search { width: 70px; }
+.ed > footer { border-top: 1px solid var(--line); padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; }
+.ed > footer .who-pick { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+.ed > footer .who-pick .search { flex: 1; max-width: none; }
+.ed-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.ed-actions .go-btn { padding: 9px 18px; }
+.ghost.danger { color: var(--loss); border-color: color-mix(in srgb, var(--loss) 45%, transparent); margin-right: auto; }
+.origin, .changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: .88rem; }
+.origin li { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: start; }
+.origin .src { text-align: center; margin-top: 2px; }
+.changes li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.changes li > div { display: grid; gap: 2px; min-width: 0; }
+.changes .ghost { flex: none; padding: 4px 10px; }
+@media (max-width: 720px) {
+  dialog.drawer { margin: auto 0 0; width: 100vw; max-width: 100vw; height: auto; max-height: 88vh; border-radius: 16px 16px 0 0; box-shadow: 0 -12px 40px rgba(0,0,0,.35); }
+  dialog.drawer[open] { animation: slide-up .2s ease-out; }
+  @keyframes slide-up { from { transform: translateY(40px); opacity: 0; } }
+  .ed { height: auto; max-height: 88vh; }
+}
 .avail.editing .c { border: 0; cursor: pointer; }
 .alert .edit-form { flex-basis: 100%; margin-top: 4px; }
 .go-btn { border: 0; border-radius: 8px; padding: 8px 14px; background: var(--accent); color: var(--on-accent, #fff); font-weight: 600; cursor: pointer; font-size: .85rem; }
@@ -434,10 +496,12 @@ body:not(.locked) #gate { display: none; }
       <a href="#campeones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6L12 16.2 6.6 19.3l1.3-6L3.3 9.2l6.1-.6z"/></svg><span data-short="Champs">Campeones</span></a>
       <a href="#disponibilidad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8.5 15l2 2 4-4"/></svg><span data-short="Dispo">Disponibilidad</span></a>
     </nav>
+    <div class="tools" id="tools"></div>
   </div>
 </header>
 <main class="wrap" id="view"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="editor" class="drawer" aria-label="Cambiar datos"></dialog>
 <div class="wrap" style="padding-block: 0 32px">
   <p class="foot"><span id="updated"></span> <button type="button" class="linkish" id="logout">Olvidar la contraseña en este dispositivo</button></p>
 </div>
@@ -533,7 +597,8 @@ function renderHome() {
     </section>`;
   }
   const pendingHtml = pending.map(e => `<div class="alert"><b>Falta apuntar un resultado:</b> ${esc(e.rival)} (${esc(e.comp)} ${esc(e.round)}, ${esc(fmtShort(e.date))} a las ${esc(e.time)}).
-    ${SCOUT.some(t => t.name === e.rival) ? `<button class="ghost" data-act="go" data-to="rivales">Ver su ficha</button>` : ''}${resultForm(e)}</div>`).join('');
+    ${BRIDGE ? `<button class="go-btn" data-act="addserie" data-d="${esc(e.date)}" data-r="${esc(e.rival)}" data-comp="${esc(e.comp || '')}">Apuntar resultado</button>` : ''}
+    ${SCOUT.some(t => t.name === e.rival) ? `<button class="ghost" data-act="go" data-to="rivales">Ver su ficha</button>` : ''}</div>`).join('');
 
   const tile = (label, o, extra = '') => `<div class="tile"><span class="eyebrow">${label}</span>
     <div class="big num">${o.wr}%<small>de series ganadas</small></div>
@@ -571,7 +636,8 @@ function calendarPanel() {
   const m = new Date(TODAY.getFullYear(), TODAY.getMonth() + state.calOff, 1);
   const title = MON_LONG[m.getMonth()].replace(/^./, c => c.toUpperCase()) + ' ' + m.getFullYear();
   return `<section class="panel"><div class="panel-head"><div class="cal-nav"><button class="ghost" data-act="cal" data-v="-1" aria-label="Mes anterior">‹</button><h2>${title}</h2><button class="ghost" data-act="cal" data-v="1" aria-label="Mes siguiente">›</button>${state.calOff ? `<button class="linkish" data-act="cal" data-v="${-state.calOff}">Hoy</button>` : ''}</div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>Oficial</span><span><i style="background:var(--surface); border:1px solid var(--line)"></i>Scrim / entreno</span><span><i style="background:var(--loss-soft)"></i>No podemos</span></div></div>${renderCalendar(m.getFullYear(), m.getMonth())}</section>`;
+    <div class="legend"><span><i style="background:var(--accent)"></i>Oficial</span><span><i style="background:var(--surface); border:1px solid var(--line)"></i>Scrim / entreno</span><span><i style="background:var(--loss-soft)"></i>No podemos</span>${BRIDGE ? '<button class="ghost" data-act="addev">+ Añadir</button>' : ''}</div></div>${renderCalendar(m.getFullYear(), m.getMonth())}
+    ${BRIDGE ? '<p class="note" style="margin:0">Pulsa algo del calendario para cambiarlo o quitarlo.</p>' : ''}</section>`;
 }
 function isoOf(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
@@ -583,10 +649,14 @@ function renderCalendar(y, m) {
   for (let d = 1; d <= days; d++) {
     const iso = isoOf(new Date(y, m, d));
     const evs = [];
-    SERIES.filter(s => s.d === iso).forEach(s => evs.push(`<div class="ev ${s.comp ? 'match' : res(s)}" title="${esc(s.r)} ${s.us}-${s.them}">${esc(s.r)} ${s.us}-${s.them}</div>`));
-    EVENTS.filter(e => e.date === iso && !(e.kind === 'match' && played(e))).forEach(e => {
+    // Con el puente, cada cosa es un botón que abre el panel para cambiarla
+    const tag = BRIDGE ? 'button' : 'div';
+    const mark = x => x.edits || x.web ? ' edited' : '';
+    SERIES.forEach((s, i) => { if (s.d === iso) evs.push(`<${tag} class="ev ${s.comp ? 'match' : res(s)}${mark(s)}"${BRIDGE ? ` data-act="edserie" data-i="${i}"` : ''} title="${esc(s.r)} ${s.us}-${s.them}">${esc(s.r)} ${s.us}-${s.them}</${tag}>`); });
+    EVENTS.forEach((e, i) => {
+      if (e.date !== iso || (e.kind === 'match' && played(e))) return;
       const label = e.kind === 'match' ? `${e.time} ${e.rival}` : e.time ? `${e.time} ${e.title}` : e.title;
-      evs.push(`<div class="ev ${e.kind === 'match' ? 'match' : e.kind === 'off' ? 'off' : ''}" title="${esc(label)}">${esc(label)}</div>`);
+      evs.push(`<${tag} class="ev ${e.kind === 'match' ? 'match' : e.kind === 'off' ? 'off' : ''}${mark(e)}"${BRIDGE ? ` data-act="edev" data-i="${i}"` : ''} title="${esc(label)}">${esc(label)}</${tag}>`);
     });
     cells += `<div class="day ${iso === isoOf(TODAY) ? 'today' : ''}"><span class="n">${d}</span>${evs.join('')}</div>`;
   }
@@ -605,8 +675,8 @@ function renderMatches() {
   const seg = [['all', 'Todos'], ['comp', 'Competición'], ['scrim', 'Scrims']].map(([k, l]) => `<button data-act="type" data-v="${k}" aria-pressed="${state.type === k}">${l}</button>`).join('');
   return `${head}
     <div class="controls"><div class="seg" role="group" aria-label="Tipo">${seg}</div>
-    <input id="q" class="search" type="search" placeholder="Buscar rival o competición" value="${esc(state.q)}" aria-label="Buscar rival"></div>
-    ${BRIDGE ? `<details class="panel"><summary><b>Apuntar una serie</b></summary>${resultForm()}</details>` : ''}
+    <input id="q" class="search" type="search" placeholder="Buscar rival o competición" value="${esc(state.q)}" aria-label="Buscar rival">
+    ${BRIDGE ? '<button class="go-btn" data-act="addserie" style="margin-left:auto">+ Apuntar una serie</button>' : ''}</div>
     <section class="panel" id="mlist">${matchList()}</section>`;
 }
 function matchList() {
@@ -617,10 +687,10 @@ function matchList() {
   for (const s of list) {
     const d = parse(s.d), mk = `${MON_LONG[d.getMonth()]} ${d.getFullYear()}`;
     if (mk !== month) { month = mk; rows += `<tr class="month-row"><td colspan="4">${mk}</td></tr>`; }
-    const flags = [s.comp ? `<span class="chip comp">${s.comp}</span>` : '', s.web ? webBadge(s.web) + rmWeb(s.web) : ''].join(' ');
+    const flags = [s.comp ? `<span class="chip comp">${s.comp}</span>` : '', s.web ? webBadge(s.web, 'nueva') : editBadge(s.edits)].join(' ');
     rows += `<tr${s.note ? ` title="${esc(s.note)}"` : ''}><td class="num" style="white-space:nowrap">${esc(fmtShort(s.d))}</td>
       <td><button class="linkbtn" data-act="rival" data-name="${esc(s.r)}">${esc(s.r)}</button> <span class="cc hide-sm">${s.c}</span> ${flags}</td>
-      <td class="muted hide-sm">${s.f}</td><td class="r" style="white-space:nowrap"><span class="score num">${s.us}-${s.them}</span> ${pill(res(s))}</td></tr>`;
+      <td class="muted hide-sm">${s.f}</td><td class="r" style="white-space:nowrap"><span class="score num">${s.us}-${s.them}</span> ${pill(res(s))}${pencil('edserie', `data-i="${SERIES.indexOf(s)}"`, 'Cambiar esta serie')}</td></tr>`;
   }
   return `<div class="panel-head"><h2>${list.length} series</h2><div class="wdl num"><span><b>${o.W}</b> V</span><span><b>${o.D}</b> E</span><span><b>${o.L}</b> D</span><span>Mapas <b>${o.mw}-${o.ml}</b> (${o.mwr}%)</span></div></div>
     <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th class="hide-sm">Formato</th><th class="r">Resultado</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -638,13 +708,14 @@ function renderRivals() {
   // Primero la ficha del próximo rival; luego, de la más reciente a la más antigua. Solo la primera va abierta.
   const next = EVENTS.filter(e => e.kind === 'match' && parse(e.date) >= TODAY && !played(e)).sort(byDate)[0];
   const isNext = t => next && norm(t.name) === norm(next.rival);
-  const sorted = [...SCOUT].sort((a, b) => isNext(b) - isNext(a) || b.date.localeCompare(a.date));
-  const noCard = next && !SCOUT.some(isNext) ? `<div class="alert"><b>Próximo rival: ${esc(next.rival)}</b> (${esc(fmtShort(next.date))}). Aún no tiene ficha de scouting${BRIDGE ? '; podéis ir dejando apuntes abajo, en «Apuntes de otros rivales».' : '.'}</div>` : '';
+  const sorted = [...SCOUT].sort((a, b) => isNext(b) - isNext(a) || (b.date || '').localeCompare(a.date || ''));
+  const noCard = next && !SCOUT.some(isNext) ? `<div class="alert"><b>Próximo rival: ${esc(next.rival)}</b> (${esc(fmtShort(next.date))}). Aún no tiene ficha de scouting en el Excel.${BRIDGE ? ` <button class="ghost" data-act="addnote" data-r="${esc(next.rival)}">+ Apunte</button>` : ''}</div>` : '';
   const cards = sorted.map((t, i) => {
+    const ti = SCOUT.indexOf(t);
     const hist = h2h(t.name);
     const max = Math.max(1, ...t.players.flatMap(p => p.main.map(m => m[1])));
     return `<details class="panel scout" id="scout-${norm(t.name)}"${i === 0 ? ' open' : ''}>
-      <summary class="scout-head"><div style="display:grid; gap:4px"><span class="eyebrow">${isNext(t) ? '<b style="color:var(--accent)">Próximo rival</b> · ' : ''}${esc(t.ctx)} · ${esc(fmtShort(t.date))} ${esc(t.time)}</span><h2>${esc(t.name)}</h2></div>
+      <summary class="scout-head"><div style="display:grid; gap:4px"><span class="eyebrow">${isNext(t) ? '<b style="color:var(--accent)">Próximo rival</b> · ' : ''}${esc(t.ctx)}${t.date ? ` · ${esc(fmtShort(t.date))}` : ''} ${esc(t.time)}</span><h2>${esc(t.name)} ${editBadge(t.edits)}</h2></div>
         <div class="form">${hist.length ? hist.map(s => `<span title="${esc(fmtShort(s.d))}">${pill(res(s))}</span>`).join('') : '<span class="chip">Sin historial con nosotros</span>'}</div></summary>
       <div class="kv"><div><span>Elo medio</span>${esc(t.elo)}</div><div><span>Bans</span>${t.bans.map(esc).join(', ')}</div><div><span>Otros apuntes</span>${t.notes.map(esc).join(', ')}</div>
         ${t.results.length ? `<div><span>Sus resultados</span>${t.results.map(r => `${esc(r[0])} ${esc(r[1])} vs ${esc(r[2])}`).join(' · ')}</div>` : ''}
@@ -653,6 +724,7 @@ function renderRivals() {
         <div class="mains">${p.main.length ? p.main.map(([c, n]) => `<div class="main">${champ(c)}<div class="bar"><i style="width:${n / max * 100}%"></i></div><span class="num r muted">${n}</span></div>`).join('') : '<span class="muted" style="font-size:.85rem">Sin campeones apuntados como «más jugados»</span>'}
         ${(() => { const more = [...new Set(p.more)].filter(c => !p.main.some(m => norm(m[0]) === norm(c))); return more.length ? `<div class="also">También: ${more.map(esc).join(', ')}</div>` : ''; })()}</div></div>`).join('')}</div>
       ${scoutWebBlock(t)}
+      ${BRIDGE ? `<div class="chips"><button class="ghost" data-act="edrival" data-i="${ti}">Cambiar fecha, elo o bans</button><button class="ghost" data-act="addnote" data-r="${esc(t.name)}">+ Apunte</button></div>` : ''}
     </details>`;
   }).join('');
 
@@ -784,7 +856,7 @@ function renderMeta() {
 
 /* ---------------- SOLOQ ---------------- */
 function renderSoloq() {
-  const cards = SOLOQ.players.map(p => {
+  const cards = SOLOQ.players.map((p, pi) => {
     const n = p.games.length, w = p.games.filter(g => g[1] === 'W').length;
     const st = p.games.filter(g => g.length > 2);
     const s = st.reduce((o, g) => { o.k += g[2]; o.d += g[3]; o.a += g[4]; if (g[5] != null && g[6]) { o.cs += g[5]; o.min += g[6]; } return o; }, { k: 0, d: 0, a: 0, cs: 0, min: 0 });
@@ -797,12 +869,12 @@ function renderSoloq() {
     const opgg = (p.accounts || []).map(a => { const [n, t] = a.split('#'); return `<a class="chip" href="https://www.op.gg/lol/summoners/euw/${encodeURIComponent(n)}-${encodeURIComponent(t)}" target="_blank" rel="noopener noreferrer" title="${esc(a)}">op.gg ↗</a>`; }).join(' ');
     const rows = p.games.map((g, i) => [i, g]).reverse().map(([i, g]) => `<tr><td class="muted">${i + 1}</td><td>${champ(g[0])}${g[7] ? ` <span class="chip">${esc(g[7])}</span>` : ''}</td><td>${pill(g[1])}</td>
       <td class="r">${g.length > 2 ? `${g[2]}/${g[3]}/${g[4]}` : '<span class="muted">—</span>'}</td><td class="r">${g[5] != null && g[6] ? (g[5] / g[6]).toFixed(1) : '<span class="muted">—</span>'}</td>${hasVis ? `<td class="r">${g[8] ?? '—'}</td>` : ''}</tr>`).join('');
-    return `<section class="panel sq"><div class="pcard-head"><div class="badge">${p.role}</div><div style="display:grid; gap:2px"><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]}${p.rank ? ` · <b style="color:var(--fg)">${esc(p.rank)}</b>` : ''}${p.season ? ` · ${p.season[0]}V ${p.season[1]}D en la temporada` : ''}</span></div>${opgg ? `<div class="chips">${opgg}</div>` : ""}</div>
+    return `<section class="panel sq"><div class="pcard-head"><div class="badge">${p.role}</div><div style="display:grid; gap:2px"><h2>${esc(p.name)} ${editBadge(p.edits)}</h2><span class="note">${ROLES[p.role]}${p.rank ? ` · <b style="color:var(--fg)">${esc(p.rank)}</b>` : ''}${p.season ? ` · ${p.season[0]}V ${p.season[1]}D en la temporada` : ''}</span></div><div class="chips">${opgg}${pencil('edsoloq', `data-i="${pi}"`, 'Cambiar campeones asignados y nota')}</div></div>
       ${riot && !p.linked ? '<span class="chip warn" style="justify-self:start">Sin cuenta de Riot enlazada</span>' : ''}
       ${SOLOQ.target ? `<div class="goal"><div class="panel-head"><span class="eyebrow">Objetivo</span><span class="num note"><b style="color:var(--fg)">${n}</b> de ${SOLOQ.target} partidas</span></div><div class="bar"><i style="width:${Math.min(100, n / SOLOQ.target * 100)}%"></i></div></div>` : ''}
       <div class="split"><div><span class="eyebrow">Esta semana</span><b class="num">${w}-${n - w}</b><span class="note">${n ? pct(w, n) + '% de victorias' : 'Sin partidas'}</span></div><div><span class="eyebrow">KDA · CS/min</span><b class="num">${kda}</b><span class="note num">${csm} CS/min</span></div></div>
       ${p.main.length ? `<div style="display:grid; gap:6px"><span class="eyebrow">Principales asignados</span><div class="chips">${p.main.map(c => `${cchip(c, 'good')}`).join('')}</div></div>
-        <div style="display:grid; gap:6px"><span class="eyebrow">Counters</span><div class="chips">${p.counters.map(c => cchip(c)).join('')}</div></div>` : '<span class="note">Sin campeones asignados en la hoja.</span>'}
+        <div style="display:grid; gap:6px"><span class="eyebrow">Counters</span><div class="chips">${p.counters.map(c => cchip(c)).join('')}</div></div>` : '<span class="note">Sin campeones asignados.</span>'}
       ${off.length ? `<div class="note">Fuera de lo asignado: ${off.map(esc).join(', ')}</div>` : ''}
       ${p.note ? `<blockquote class="quote">${esc(p.note)}</blockquote>` : ''}
       ${n ? `<details class="add"${n <= 6 ? ' open' : ''}><summary>Partidas (${n}, la última arriba)</summary><div class="scroll"><table><thead><tr><th>#</th><th>Campeón</th><th></th><th class="r">K/M/A</th><th class="r">CS/min</th>${hasVis ? '<th class="r">Visión</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></details>` : ''}
@@ -810,8 +882,8 @@ function renderSoloq() {
   }).join('');
   const tot = SOLOQ.players.reduce((n, p) => n + p.games.length, 0);
   const weekTxt = esc(SOLOQ.week.replace(/^S/, 's'));
-  return `${SOLOQ.source === 'riot' ? `<p class="note" style="margin:0">Ranked solo/dúo de la <b>${weekTxt}</b>, directamente de Riot · se actualiza sola cada media hora · ${tot} partidas entre los cinco${SOLOQ.target ? `; el objetivo es ${SOLOQ.target} por cabeza` : ''}.</p>`
-    : `<div class="alert"><b>Datos de la ${weekTxt}</b>, la última que hay apuntada en la hoja. ${tot} partidas entre los cinco${SOLOQ.target ? `; el objetivo es ${SOLOQ.target} por cabeza` : ''}.</div>`}
+  return `${SOLOQ.source === 'riot' ? `<p class="note" style="margin:0">Ranked solo/dúo de la <b>${weekTxt}</b>, directamente de Riot · se actualiza sola cada media hora · ${tot} partidas entre los cinco${SOLOQ.target ? `; el objetivo es ${SOLOQ.target} por cabeza` : ''}${pencil('edtarget', '', 'Cambiar el objetivo')}.</p>`
+    : `<div class="alert"><b>Datos de la ${weekTxt}</b>, la última que hay apuntada en la hoja. ${tot} partidas entre los cinco${SOLOQ.target ? `; el objetivo es ${SOLOQ.target} por cabeza` : ''}${pencil('edtarget', '', 'Cambiar el objetivo')}.</div>`}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); align-items:start">${cards}</div>`;
 }
 
@@ -850,7 +922,11 @@ function route() {
   if (!VIEWS[r]) r = 'inicio';
   state.sub = sub || '';
   document.querySelectorAll('.nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + r ? 'page' : 'false'));
-  document.getElementById('view').innerHTML = VIEWS[r]();
+  const view = document.getElementById('view');
+  view.innerHTML = VIEWS[r]();
+  // Debajo del título (o de las pestañas de la sección): de dónde sale lo que se ve
+  const anchor = view.querySelector?.('.subnav') || view.querySelector?.('.head');
+  if (anchor) anchor.insertAdjacentHTML('afterend', sourceLine(r, state.sub || Object.keys(SOURCES[r] || {})[0] || ''));
 }
 // Pestañas dentro de una sección: [clave, texto]; la primera es la de por defecto
 function subnav(top, items) {
