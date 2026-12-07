@@ -2,8 +2,9 @@ name: Publicar web
 
 on:
   # Cada 30 minutos de 9:00 a 1:00 (hora de España en invierno). Las horas van en UTC.
+  # En los minutos 7 y 37 y no en punto: a las horas en punto GitHub va saturado y se salta ejecuciones.
   schedule:
-    - cron: '*/30 8-23 * * *'
+    - cron: '7,37 8-23 * * *'
   # Botón «Run workflow» en GitHub para actualizar al momento
   workflow_dispatch:
   push:
