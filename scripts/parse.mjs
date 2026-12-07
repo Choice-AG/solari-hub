@@ -3,6 +3,7 @@
 // para que añadir filas no rompa nada. Si una pestaña no se puede leer, se deja vacía y se avisa.
 import { champ, isChamp, normKey } from './champions.mjs';
 import { opggIds } from './riot.mjs';
+import { canonicalTeams } from './teams.mjs';
 
 const ROLES = ['TOP', 'JNG', 'MID', 'ADC', 'SUP'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -489,11 +490,24 @@ export function parseSheet(sheet, config) {
   const META = safe('Meta Comp', () => P.meta(tab('Meta Comp')), { patch: '', tiers: [], blind: {}, lists: [] });
   const AVAIL = safe('Horarios semanales', () => P.avail(tab('Horarios semanales'), sheet.colors?.['Horarios semanales']), { week: '', hours: [], people: [] });
 
+  // Un solo nombre por equipo aunque en cada pestaña se escriba de una forma («R. Wolvs» en el Calendario,
+  // «Red Wolves» en la ficha): así cuadran el historial, el próximo rival y su ficha
+  const allNames = [...SERIES.map(s => s.r), ...EVENTS.map(e => e.rival), ...SCOUT.map(t => t.name), ...SCOUT.flatMap(t => t.results.map(r => r[2])),
+    ...Object.values(LKK).flat().map(r => r[0]), ...TIER.map(r => r[0])];
+  const rename = canonicalTeams(allNames, [config.team]);
+  const to = n => rename.get(n) || n;
+  SERIES.forEach(s => { if (rename.has(s.r)) { s.origName ||= s.r; s.r = to(s.r); } });
+  EVENTS.forEach(e => { if (e.rival) e.rival = to(e.rival); });
+  SCOUT.forEach(t => { t.name = to(t.name); t.results.forEach(r => { r[2] = to(r[2]); }); });
+  Object.values(LKK).forEach(g => g.forEach(r => { r[0] = to(r[0]); }));
+  TIER.forEach(r => { r[0] = to(r[0]); });
+  const TEAM_NAMES = [...rename].map(([from, name]) => [from, name]);
+
   // Pestañas de la web: van tal cual y las interpreta la página (así puede refrescarlas sin esperar a la próxima publicación)
   const SHEET_WEB = { 'Replays': tab('Replays', true), 'Desde la web': tab('Desde la web', true) };
 
   return {
-    UPDATED: sheet.fetchedAt, SHEET_WEB, WARNINGS: warnings,
+    UPDATED: sheet.fetchedAt, SHEET_WEB, WARNINGS: warnings, TEAM_NAMES,
     SERIES, EVENTS, LKK, SCOUT,
     CHAMPS: { scrims: scr.list, liga: lig.list }, MAPS_PLAYED: { scrims: scr.maps, liga: lig.maps },
     BANS: { scrims: scr.bans, liga: lig.bans },

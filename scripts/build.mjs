@@ -53,6 +53,7 @@ if (process.env.RIOT_API_KEY && scoutTeams.length) {
 if (process.env.BRIDGE_URL && process.env.BRIDGE_TOKEN) data.BRIDGE = { url: process.env.BRIDGE_URL, token: process.env.BRIDGE_TOKEN };
 else console.log('Sin puente (BRIDGE_URL y BRIDGE_TOKEN): la web no podrá guardar en el Excel.');
 data.WARNINGS.forEach(w => console.warn('Aviso:', w));
+data.TEAM_NAMES.forEach(([from, name]) => console.log(`Mismo equipo: «${from}» → «${name}»`));
 const counts = Object.entries(data).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `${k} ${v.length}`).join(', ');
 console.log(`Datos leídos: ${counts}`);
 if (!data.SERIES.length) { console.error('No se ha leído ninguna serie del Calendario: no publico una web vacía.'); process.exit(1); }
@@ -69,7 +70,8 @@ const b64 = u => Buffer.from(u).toString('base64');
 const payload = JSON.stringify({ v: 1, iter: ITERATIONS, salt: b64(salt), iv: b64(iv), ct: b64(ct) });
 
 // La página = plantilla + cambios desde la web + lector de replays + lista de campeones (para nombrar los de las replays)
-const champsJs = (await readFile(new URL('scripts/champions.mjs', root), 'utf8')).replace(/^export /gm, '');
+const champsJs = [await readFile(new URL('scripts/champions.mjs', root), 'utf8'), await readFile(new URL('scripts/teams.mjs', root), 'utf8')]
+  .join('\n').replace(/^export /gm, '');
 const replaysJs = [await readFile(new URL('web/live.js', root), 'utf8'), await readFile(new URL('web/replays.js', root), 'utf8')].join('\n');
 const icons = await championIcons();
 console.log(`Iconos de campeones: parche ${icons.v}, ${Object.keys(icons.ids).length} de ${CHAMPIONS.length}.`);

@@ -121,19 +121,22 @@ function latestOf(type) {
   WEB.filter(w => w.type === type).forEach(w => m.set([norm(w.para), toIso(w.date) || norm(w.date), w.field].join('|'), w));
   return [...m.values()];
 }
-const sameItem = (w, name, iso) => norm(w.para) === norm(name) && (toIso(w.date) || '') === (iso || '');
+// El mismo equipo aunque esté escrito de otra forma («R. Wolvs» = «Red Wolves»; ver scripts/teams.mjs)
+const sameItem = (w, name, iso) => sameTeam(w.para, name) && (toIso(w.date) || '') === (iso || '');
 const rowsFor = (type, name, iso) => WEB.filter(w => w.type === type && sameItem(w, name, iso));
+// Lo escrito en la web, con el nombre que ya usa la página para ese equipo
+const knownTeam = r => [...BASE_SERIES.map(s => s.r), ...SCOUT.map(t => t.name), ...EVENTS.map(e => e.rival)].find(n => n && sameTeam(n, r)) || r;
 
 function applySeries() {
-  const flagOf = r => BASE_SERIES.find(s => norm(s.r) === norm(r) && s.c)?.c || '';
-  // Series nuevas apuntadas en la web (si el coach la apunta también en el Excel, manda la suya)
+  const flagOf = r => BASE_SERIES.find(s => sameTeam(s.r, r) && s.c)?.c || '';
+  // Series nuevas apuntadas en la web (si el coach la apunta también en el Excel, aunque la escriba de otra forma, manda la suya)
   const extra = WEB.filter(w => w.type === 'Resultado').map(w => {
     const m = w.value.match(/^(\d+)\s*-\s*(\d+)$/), d = toIso(w.date);
     if (!m || !d || !w.para) return null;
     const [f, tipo] = w.field.includes('|') ? w.field.split('|') : [(w.field.match(/BO\d/i) || [''])[0], (w.field.match(/LKK|ACE/i) || [''])[0]];
     const comp = compOf(tipo);
-    return { d, r: w.para, c: flagOf(w.para) || (comp === 'LKK' || comp === 'ACE' ? 'ES' : ''), f: fmtOf(f), us: +m[1], them: +m[2], comp, web: w };
-  }).filter(s => s && !BASE_SERIES.some(b => b.d === s.d && norm(b.r) === norm(s.r)));
+    return { d, r: knownTeam(w.para), c: flagOf(w.para) || (comp === 'LKK' || comp === 'ACE' ? 'ES' : ''), f: fmtOf(f), us: +m[1], them: +m[2], comp, web: w };
+  }).filter(s => s && !BASE_SERIES.some(b => b.d === s.d && sameTeam(b.r, s.r)));
   const edits = latestOf('Serie');
   HIDDEN = [];
   const out = [];
@@ -205,7 +208,7 @@ function applyScout() {
   const edits = latestOf('Rival');
   SCOUT.forEach((t, i) => {
     Object.assign(t, BASE_SCOUT[i], { edits: {} });
-    edits.filter(w => norm(w.para) === norm(t.name)).forEach(w => {
+    edits.filter(w => sameTeam(w.para, t.name)).forEach(w => {
       if (w.field === 'Elo medio') t.elo = w.value;
       else if (w.field === 'Bans') t.bans = listOf(w.value);
       else if (w.field === 'Fecha') { if (toIso(w.value)) t.date = toIso(w.value); }
@@ -214,7 +217,7 @@ function applyScout() {
       t.edits[w.field] = w;
     });
     // Apuntes de scouting: se suman a la ficha
-    t.web = WEB.filter(x => x.type === 'Scouting' && norm(x.para) === norm(t.name));
+    t.web = WEB.filter(x => x.type === 'Scouting' && sameTeam(x.para, t.name));
   });
 }
 
@@ -504,7 +507,7 @@ function rivalEditor(i) {
     note: 'Se guarda aparte, en «Desde la web»: la ficha del Excel no se toca. Para apuntar picks o notas, usa «+ Apunte».',
     rows: (v, changed) => changed.map(f => webRow('Rival', t.name, '', f.name, f.name === 'Fecha' ? (v.Fecha ? toDmy(v.Fecha) : '') : f.name === 'Bans' ? listOf(v.Bans).join(', ') : v[f.name])),
     ok: 'Ficha cambiada ✓',
-    restore: WEB.filter(w => w.type === 'Rival' && norm(w.para) === norm(t.name)),
+    restore: WEB.filter(w => w.type === 'Rival' && sameTeam(w.para, t.name)),
   };
 }
 const SCOUT_FIELDS = ['Nota', 'Ban', 'Pick TOP', 'Pick JNG', 'Pick MID', 'Pick ADC', 'Pick SUP'];
@@ -536,7 +539,7 @@ function scoutWebBlock(t) {
   return notes ? `<div class="web-block"><span class="eyebrow">Apuntes del equipo</span>${notes}</div>` : '';
 }
 function otherScoutPanel() {
-  const others = WEB.filter(w => w.type === 'Scouting' && !SCOUT.some(t => norm(t.name) === norm(w.para)));
+  const others = WEB.filter(w => w.type === 'Scouting' && !SCOUT.some(t => sameTeam(t.name, w.para)));
   if (!others.length && !BRIDGE) return '';
   const byRival = others.reduce((m, w) => m.set(w.para, [...(m.get(w.para) || []), w]), new Map());
   return `<section class="panel"><div class="panel-head"><h2>Apuntes de otros rivales</h2>${BRIDGE ? '<button class="ghost" data-act="addnote">+ Apunte</button>' : ''}</div>
