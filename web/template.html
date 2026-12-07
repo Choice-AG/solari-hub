@@ -600,6 +600,72 @@ dialog.drawer { background: #0f0f0f; border-left: 1px solid rgba(255,255,255,.1)
 #gate .brand b { font-size: 1.4rem; }
 #gate input[type=password] { background: #000; border-radius: 999px; border-color: rgba(255,255,255,.25); padding: 11px 16px; }
 #gate .go { border-radius: 999px; color: var(--on-accent); }
+
+/* ================= RIVALES: tarjetas para elegir ficha y la ficha en grande ================= */
+.rv-pick { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; scroll-snap-type: x proximity; }
+.rv-tab { flex: 1 0 220px; scroll-snap-align: start; display: grid; gap: 8px; align-content: start; text-align: left; padding: 14px 16px; border-radius: 14px; background: rgba(17,17,17,.88); border: 1px solid rgba(255,255,255,.08); color: var(--fg); cursor: pointer; font: inherit; transition: border-color .15s, background .15s, transform .15s; }
+.rv-tab:hover { border-color: var(--accent-line); transform: translateY(-2px); }
+.rv-tab.on { border-color: var(--accent); background: linear-gradient(110deg, rgba(233,255,31,.16), transparent 70%), #111; box-shadow: inset 0 -3px 0 var(--accent); }
+.rv-tab .eyebrow { color: rgba(255,255,255,.6); }
+.rv-tab.on .eyebrow { color: var(--accent); }
+.rv-tab-name { font-size: 1.2rem; font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; line-height: 1.05; }
+.rv-tab .form { min-height: 22px; align-items: center; }
+.rv-next { display: inline-block; background: var(--accent); color: var(--on-accent); padding: 1px 7px; border-radius: 4px; font-style: italic; margin-right: 8px; transform: skewX(-10deg); }
+
+.panel.rv { display: grid; gap: 18px; padding: 0 0 22px; overflow: hidden; }
+.rv.is-next { border-color: var(--accent-line); }
+.rv-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 18px 28px; padding: 28px 24px 22px;
+  background: radial-gradient(620px 280px at 0% 0%, rgba(124,58,237,.30), transparent 70%), linear-gradient(110deg, rgba(233,255,31,.09), transparent 60%);
+  border-bottom: 1px solid rgba(255,255,255,.08); }
+.rv-hero::after { content: attr(data-name); position: absolute; right: -8px; bottom: -.2em; z-index: -1; pointer-events: none; white-space: nowrap;
+  font-size: clamp(4rem, 13vw, 9rem); font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: -.04em; line-height: 1;
+  color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.08); }
+.rv-id { display: grid; gap: 8px; min-width: 0; }
+.rv-id > .chip { justify-self: start; }
+.rv-name { font-size: clamp(2.1rem, 5.4vw, 3.8rem); font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: -.03em; line-height: .95; overflow-wrap: anywhere; }
+.rv-name::after { content: ""; display: block; width: 96px; height: 7px; margin-top: 10px; background: repeating-linear-gradient(110deg, var(--accent) 0 8px, transparent 8px 13px); }
+.rv-vs { display: grid; gap: 4px; justify-items: end; text-align: right; }
+.rv-rec { font-size: clamp(2.2rem, 4.6vw, 3.2rem); font-weight: 700; font-style: italic; color: var(--accent); line-height: 1; letter-spacing: -.02em; }
+.rv-rec i { color: rgba(255,255,255,.3); padding: 0 3px; }
+.rv-rec.muted { color: var(--muted); }
+.rv-vs small { color: var(--muted); font-size: .8rem; }
+.rv-vs .form { margin-top: 4px; }
+
+.rv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; padding: 0 24px; }
+.rv-stat { display: grid; gap: 10px; align-content: start; padding: 14px 16px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid var(--accent-line); min-width: 0; }
+.rv-stat > b { font-size: 1.4rem; font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; }
+.rv-res { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: .88rem; }
+.rv-res li { display: grid; grid-template-columns: 30px 34px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.rv-res b { color: var(--accent); font-style: italic; }
+
+.rv-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; padding: 0 24px; }
+.rv-lane { display: grid; gap: 14px; align-content: start; padding: 14px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); min-width: 0; transition: border-color .15s; }
+.rv-lane:hover { border-color: rgba(255,255,255,.18); }
+.rv-lane > header { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rv-lane > header div { display: grid; min-width: 0; }
+.rv-lane > header b { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-lane > header small { color: var(--muted); font-size: .78rem; }
+.rv-role { flex: none; background: var(--accent); color: var(--on-accent); font-weight: 700; font-style: italic; text-transform: uppercase; font-size: .72rem; letter-spacing: .04em; padding: 3px 9px; border-radius: 4px; transform: skewX(-10deg); }
+.rv-mains { display: grid; gap: 10px; }
+.rv-lane .main { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; }
+.rv-lane .main .bar { grid-column: 1 / -1; grid-row: 2; height: 4px; }
+.rv-lane .main .num { font-weight: 700; }
+.rv-lane .mono { width: 30px; height: 30px; border-radius: 7px; }
+.rv-lane .note { margin: 0; }
+.rv-more { display: grid; gap: 6px; }
+.rv > .web-block, .rv > .chips { margin: 0 24px; }
+
+@media (max-width: 560px) {
+  .rv-hero { padding: 22px 16px 18px; }
+  .rv-stats, .rv-lanes { padding: 0 16px; }
+  .rv > .web-block, .rv > .chips { margin: 0 16px; }
+  .rv-vs { justify-items: start; text-align: left; }
+  .rv-tab { flex-basis: 190px; }
+  .rv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rv-stat { padding: 12px; }
+  .rv-stat.wide { grid-column: 1 / -1; }
+  .rv-stat > b { font-size: 1.1rem; }
+}
 </style>
 </head>
 <body class="locked">
@@ -701,7 +767,7 @@ const state = {
   type: 'all', q: '',
   champSrc: 'scrims', role: 'ALL', sort: 'g', dir: -1, bansAll: false,
   tRole: 'ALL', tSort: 'kda', tDir: -1,
-  sub: '', calOff: 0, picksAll: false, ptAll: false,
+  sub: '', rival: '', calOff: 0, picksAll: false, ptAll: false,
 };
 
 /* ---------------- INICIO ---------------- */
@@ -831,39 +897,65 @@ function matchList() {
 function renderRivals() {
   const map = new Map();
   SERIES.forEach(s => { if (!map.has(s.r)) map.set(s.r, []); map.get(s.r).push(s); });
-  const rows = [...map.entries()].map(([r, l]) => ({ r, c: l[0].c, o: summarize(l), last: l.map(s => s.d).sort().pop(), comp: [...new Set(l.map(s => s.comp).filter(Boolean))] }))
+  const rows = [...map.entries()].map(([r, l]) => ({ r, c: l[0].c, o: summarize(l), last: l.map(s => s.d).sort().pop(), comp: [...new Set(l.map(s => s.comp).filter(Boolean))], form: [...l].sort(byDate).slice(-5) }))
     .sort((a, b) => b.o.n - a.o.n || b.last.localeCompare(a.last));
   const table = rows.map(x => `<tr><td><button class="linkbtn" data-act="rival" data-name="${esc(x.r)}">${esc(x.r)}</button> <span class="cc">${x.c}</span> ${x.comp.map(c => `<span class="chip comp">${c}</span>`).join(' ')}</td>
-    <td class="r">${x.o.n}</td><td class="r num">${x.o.W}-${x.o.D}-${x.o.L}</td><td class="r num hide-sm">${x.o.mw}-${x.o.ml}</td><td>${wrCell(x.o.mw, x.o.mw + x.o.ml)}</td><td class="num muted hide-sm" style="white-space:nowrap">${esc(fmtShort(x.last))}</td></tr>`).join('');
+    <td class="hide-sm"><div class="form">${x.form.map(s => pill(res(s))).join('')}</div></td><td class="r">${x.o.n}</td><td class="r num">${x.o.W}-${x.o.D}-${x.o.L}</td><td class="r num hide-sm">${x.o.mw}-${x.o.ml}</td><td>${wrCell(x.o.mw, x.o.mw + x.o.ml)}</td><td class="num muted hide-sm" style="white-space:nowrap">${esc(fmtShort(x.last))}</td></tr>`).join('');
 
   // Primero la ficha del próximo rival; luego, de la más reciente a la más antigua. Solo la primera va abierta.
   const next = EVENTS.filter(e => e.kind === 'match' && parse(e.date) >= TODAY && !played(e)).sort(byDate)[0];
   const isNext = t => next && norm(t.name) === norm(next.rival);
   const sorted = [...SCOUT].sort((a, b) => isNext(b) - isNext(a) || (b.date || '').localeCompare(a.date || ''));
   const noCard = next && !SCOUT.some(isNext) ? `<div class="alert"><b>Próximo rival: ${esc(next.rival)}</b> (${esc(fmtShort(next.date))}). Aún no tiene ficha de scouting en el Excel.${BRIDGE ? ` <button class="ghost" data-act="addnote" data-r="${esc(next.rival)}">+ Apunte</button>` : ''}</div>` : '';
-  const cards = sorted.map((t, i) => {
-    const ti = SCOUT.indexOf(t);
+  // Arriba, una tarjeta por ficha para elegir; debajo, la ficha elegida en grande (por defecto, la primera)
+  const cur = sorted.find(t => norm(t.name) === state.rival) || sorted[0];
+  const when = t => [t.ctx, t.date ? fmtShort(t.date) : '', t.time].filter(Boolean).map(esc).join(' · ');
+  const picker = sorted.length > 1 ? `<div class="rv-pick" role="tablist" aria-label="Fichas de scouting">${sorted.map(t => {
     const hist = h2h(t.name);
+    return `<button type="button" role="tab" class="rv-tab${t === cur ? ' on' : ''}" aria-selected="${t === cur}" data-act="rvsel" data-n="${esc(norm(t.name))}">
+      <span class="eyebrow">${isNext(t) ? '<b class="rv-next">Próximo</b>' : ''}${when(t)}</span>
+      <b class="rv-tab-name">${esc(t.name)}</b>
+      <span class="form">${hist.length ? hist.slice(-5).map(s => pill(res(s))).join('') : '<small class="muted">Sin historial con nosotros</small>'}</span></button>`;
+  }).join('')}</div>` : '';
+
+  const card = !cur ? '' : (() => {
+    const t = cur, ti = SCOUT.indexOf(t), hist = h2h(t.name), o = summarize(hist);
     const max = Math.max(1, ...t.players.flatMap(p => p.main.map(m => m[1])));
-    return `<details class="panel scout" id="scout-${norm(t.name)}"${i === 0 ? ' open' : ''}>
-      <summary class="scout-head"><div style="display:grid; gap:4px"><span class="eyebrow">${isNext(t) ? '<b style="color:var(--accent)">Próximo rival</b> · ' : ''}${esc(t.ctx)}${t.date ? ` · ${esc(fmtShort(t.date))}` : ''} ${esc(t.time)}</span><h2>${esc(t.name)} ${editBadge(t.edits)}</h2></div>
-        <div class="form">${hist.length ? hist.map(s => `<span title="${esc(fmtShort(s.d))}">${pill(res(s))}</span>`).join('') : '<span class="chip">Sin historial con nosotros</span>'}</div></summary>
-      <div class="kv"><div><span>Elo medio</span>${esc(t.elo)}</div><div><span>Bans</span>${t.bans.map(esc).join(', ')}</div><div><span>Otros apuntes</span>${t.notes.map(esc).join(', ')}</div>
-        ${t.results.length ? `<div><span>Sus resultados</span>${t.results.map(r => `${esc(r[0])} ${esc(r[1])} vs ${esc(r[2])}`).join(' · ')}</div>` : ''}
-        ${hist.length ? `<div><span>Contra nosotros</span>${hist.map(s => `${s.us}-${s.them} (${esc(fmtShort(s.d))}${s.comp ? ', ' + s.comp : ''})`).join(' · ')}</div>` : ''}</div>
-      <div class="lanes">${t.players.map(p => `<div class="lane"><div class="who"><b>${ROLES[p.role]}</b><small>${esc(p.rank)}</small>${p.ign ? `<small>${esc(p.ign)}</small>` : ''}</div>
-        <div class="mains">${p.main.length ? p.main.map(([c, n]) => `<div class="main">${champ(c)}<div class="bar"><i style="width:${n / max * 100}%"></i></div><span class="num r muted">${n}</span></div>`).join('') : '<span class="muted" style="font-size:.85rem">Sin campeones apuntados como «más jugados»</span>'}
-        ${(() => { const more = [...new Set(p.more)].filter(c => !p.main.some(m => norm(m[0]) === norm(c))); return more.length ? `<div class="also">También: ${more.map(esc).join(', ')}</div>` : ''; })()}</div></div>`).join('')}</div>
+    const lanes = t.players.map(p => {
+      const more = [...new Set(p.more)].filter(c => !p.main.some(m => norm(m[0]) === norm(c)));
+      return `<article class="rv-lane">
+        <header><span class="rv-role">${ROLES[p.role]}</span><div>${p.ign ? `<b>${esc(p.ign)}</b>` : ''}${p.rank ? `<small>${esc(p.rank)}</small>` : ''}</div></header>
+        ${p.main.length ? `<div class="rv-mains">${p.main.map(([c, n]) => `<div class="main">${champ(c)}<div class="bar"><i style="width:${n / max * 100}%"></i></div><span class="num r" title="Partidas">${n}</span></div>`).join('')}</div>` : '<p class="note">Sin campeones apuntados como «más jugados».</p>'}
+        ${more.length ? `<div class="rv-more"><span class="eyebrow">También</span><div class="chips">${more.map(c => cchip(c)).join('')}</div></div>` : ''}
+      </article>`;
+    }).join('');
+    const vs = hist.length
+      ? `<span class="eyebrow">Contra nosotros</span><b class="rv-rec">${o.W}<i>-</i>${o.D}<i>-</i>${o.L}</b><small>V-E-D · mapas ${o.mw}-${o.ml}</small>
+        <div class="form">${hist.map(s => `<span title="${esc(fmtShort(s.d))}${s.comp ? ', ' + esc(s.comp) : ''}: ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div>`
+      : '<span class="eyebrow">Contra nosotros</span><b class="rv-rec muted">—</b><small>Aún no hemos jugado</small>';
+    return `<section class="panel rv${isNext(t) ? ' is-next' : ''}" id="scout-${norm(t.name)}">
+      <div class="rv-hero" data-name="${esc(t.name)}">
+        <div class="rv-id"><span class="eyebrow">${isNext(t) ? '<b class="rv-next">Próximo rival</b>' : ''}${when(t)}</span>
+          <h2 class="rv-name">${esc(t.name)}</h2>${editBadge(t.edits)}</div>
+        <div class="rv-vs">${vs}</div>
+      </div>
+      <div class="rv-stats">
+        <div class="rv-stat"><span class="eyebrow">Elo medio</span><b>${esc(t.elo || '—')}</b></div>
+        <div class="rv-stat"><span class="eyebrow">Bans</span>${t.bans.length ? `<div class="chips">${t.bans.map(b => cchip(b)).join('')}</div>` : '<b>—</b>'}</div>
+        ${t.results.length ? `<div class="rv-stat wide"><span class="eyebrow">Sus resultados</span><ul class="rv-res">${t.results.map(r => `<li><span class="muted">${esc(r[0])}</span><b>${esc(r[1])}</b><span>vs ${esc(r[2])}</span></li>`).join('')}</ul></div>` : ''}
+        ${t.notes.length ? `<div class="rv-stat wide"><span class="eyebrow">Otros apuntes</span><div class="chips">${t.notes.map(n => cchip(n)).join('')}</div></div>` : ''}
+      </div>
+      <div class="rv-lanes">${lanes}</div>
       ${scoutWebBlock(t)}
       ${BRIDGE ? `<div class="chips"><button class="ghost" data-act="edrival" data-i="${ti}">Cambiar fecha, elo o bans</button><button class="ghost" data-act="addnote" data-r="${esc(t.name)}">+ Apunte</button></div>` : ''}
-    </details>`;
-  }).join('');
+    </section>`;
+  })();
 
   return `<div class="head"><div><span class="eyebrow">${SCOUT.length} fichas de scouting · ${rows.length} equipos contra los que hemos jugado</span><h1>Rivales</h1></div></div>
-    ${noCard}<div class="grid g2">${cards}</div>
+    ${noCard}${picker}${card}
     ${otherScoutPanel()}${champList()}
     <section class="panel"><div class="panel-head"><h2>Contra quién hemos jugado</h2><span class="note">Pulsa un equipo para ver sus series</span></div>
-      <div class="scroll"><table><thead><tr><th>Equipo</th><th class="r">Series</th><th class="r">V-E-D</th><th class="r hide-sm">Mapas</th><th>% mapas</th><th class="hide-sm">Último</th></tr></thead><tbody>${table}</tbody></table></div></section>`;
+      <div class="scroll"><table><thead><tr><th>Equipo</th><th class="hide-sm">Forma</th><th class="r">Series</th><th class="r">V-E-D</th><th class="r hide-sm">Mapas</th><th>% mapas</th><th class="hide-sm">Último</th></tr></thead><tbody>${table}</tbody></table></div></section>`;
 }
 
 /* ---------------- CAMPEONES ---------------- */
@@ -1073,6 +1165,7 @@ document.addEventListener('click', e => {
   switch (t.dataset.act) {
     case 'go': location.hash = t.dataset.to; break;
     case 'rival': state.q = t.dataset.name; state.type = 'all'; if (location.hash === '#partidos') rerender(); else location.hash = 'partidos'; break;
+    case 'rvsel': state.rival = t.dataset.n; rerender(); break;
     case 'cal': state.calOff += +v; rerender(); break;
     case 'picks': state.picksAll = !state.picksAll; rerender(); break;
     case 'ptall': state.ptAll = !state.ptAll; rerender(); break;
