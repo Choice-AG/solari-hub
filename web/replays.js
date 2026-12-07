@@ -269,7 +269,8 @@ function renderReplays() {
 // Guardar: el formato nuevo necesita el puente actualizado (versión 2); si no se sabe aún, se pregunta
 async function saveReplay(g) {
   if (!g.rival.trim()) { toast('Pon antes el rival', true); return; }
-  if (!live.version) await bridge('read').catch(() => {});
+  // Si el puente parecía antiguo, se vuelve a preguntar (puede haberse actualizado con la web ya abierta)
+  if (live.version < 2) await bridge('read').catch(() => {});
   if (live.version < 2) { toast('Falta actualizar el puente del Excel para guardar con el formato nuevo (ver README).', true); return; }
   if (await save('append', { tab: REPLAY_TAB, rows: replayValues(g) }, `Partida contra ${g.rival} guardada ✓`)) {
     state.replays = state.replays.filter(x => x !== g); rerender();
