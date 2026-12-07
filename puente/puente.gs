@@ -1,4 +1,4 @@
-// Puente entre la web y el Excel (Google Apps Script). Versión 2.
+// Puente entre la web y el Excel (Google Apps Script). Versión 3.
 //
 // Solo toca sus dos pestañas, «Replays» y «Desde la web»: las crea si no existen,
 // añade filas y quita las que se borran desde la web. Las demás pestañas no se tocan nunca.
@@ -9,9 +9,10 @@
 //
 // Si cambias este código: Implementar → Gestionar implementaciones → editar (lápiz) → Versión: nueva.
 
-const VERSION = 2;
+const VERSION = 3;
 const TABS = {
-  // Una fila por jugador y partida (10 por partida: primero vuestro equipo). Mismo orden que REPLAY_HEADER en web/live.js
+  // 12 filas por partida: la de vuestro equipo (fecha, rival, resultado, objetivos, partida…) con sus 5 jugadores debajo,
+  // y lo mismo del rival. Las filas de jugadores solo llevan lo suyo. Mismo orden que REPLAY_HEADER en web/live.js
   'Replays': ['Fecha', 'Rival', 'Tipo', 'Duración', 'Equipo', 'Lado', 'Resultado', 'Rol', 'Jugador', 'Campeón', 'Nivel',
     'K', 'M', 'A', 'CS', 'Oro', 'Daño', 'Daño recibido', 'Mitigado', 'Visión', 'Guardianes', 'Quitados', 'Control', 'Daño a torres',
     'CC (s)', 'Muerto (s)', 'Multikill', 'Hechizos', 'Runas', 'Objetos', 'Torres', 'Dragones', 'Barones', 'Larvas', 'Heraldos', 'Inhibidores', 'Partida'],
@@ -22,13 +23,14 @@ const ID_COL = { 'Replays': 'Partida', 'Desde la web': 'ID' };
 const MAX_ROWS = 60, MAX_TEXT = 2000;
 
 // Aspecto de la pestaña «Replays»
-const COLOR = { head: '#1b2331', headText: '#ffffff', text: '#1f2633', repeat: '#a3acbd', ours: '#fdf1e3', line: '#1b2331',
+const COLOR = { head: '#1b2331', headText: '#ffffff', text: '#1f2633', line: '#1b2331',
+  oursTeam: '#f6d9b5', ours: '#fdf3e7', rivalTeam: '#e4e0f3', rival: '#ffffff',
   win: '#dcf3e7', winText: '#14724c', loss: '#fbe2e0', lossText: '#b3322a' };
-const GAME_COLS = ['Fecha', 'Rival', 'Tipo', 'Duración', 'Partida'];                 // iguales en las 10 filas
-const TEAM_COLS = ['Equipo', 'Lado', 'Torres', 'Dragones', 'Barones', 'Larvas', 'Heraldos', 'Inhibidores']; // iguales en las 5 de cada equipo
 const THOUSANDS = ['Oro', 'Daño', 'Daño recibido', 'Mitigado', 'Daño a torres'];
-const WIDTHS = { 'Fecha': 82, 'Rival': 140, 'Tipo': 50, 'Duración': 66, 'Equipo': 140, 'Lado': 48, 'Resultado': 76, 'Rol': 44, 'Jugador': 130,
-  'Campeón': 100, 'Multikill': 80, 'Hechizos': 150, 'Runas': 210, 'Objetos': 520, 'Partida': 140 };
+const WIDTHS = { 'Fecha': 82, 'Rival': 140, 'Tipo': 52, 'Duración': 70, 'Equipo': 140, 'Lado': 50, 'Resultado': 80, 'Rol': 46, 'Jugador': 115,
+  'Campeón': 100, 'Nivel': 48, 'K': 36, 'M': 36, 'A': 36, 'CS': 46, 'Oro': 62, 'Daño': 62, 'Daño recibido': 72, 'Mitigado': 70, 'Visión': 54,
+  'Guardianes': 80, 'Quitados': 66, 'Control': 60, 'Daño a torres': 72, 'CC (s)': 54, 'Muerto (s)': 62, 'Multikill': 74, 'Hechizos': 165,
+  'Runas': 270, 'Objetos': 720, 'Torres': 54, 'Dragones': 70, 'Barones': 62, 'Larvas': 54, 'Heraldos': 66, 'Inhibidores': 80, 'Partida': 130 };
 
 function doPost(e) {
   let out;
@@ -70,8 +72,8 @@ function tabFor(ss, name) {
     const head = sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]]).setFontWeight('bold');
     sh.setFrozenRows(1);
     if (name === 'Replays') {
-      head.setBackground(COLOR.head).setFontColor(COLOR.headText).setVerticalAlignment('middle');
-      sh.setRowHeight(1, 28);
+      head.setBackground(COLOR.head).setFontColor(COLOR.headText).setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true);
+      sh.setRowHeight(1, 38);
       TABS[name].forEach((h, i) => sh.setColumnWidth(i + 1, WIDTHS[h] || 64));
     }
     return sh;
@@ -98,9 +100,10 @@ function append(ss, name, rows) {
     if (!Array.isArray(r) || r.length > width) throw new Error('Fila no válida');
     const row = r.map(clean);
     while (row.length < width) row.push('');
-    if (!String(row[idAt])) throw new Error('Falta el identificador');
     return row;
   });
+  // En «Replays» el código de la partida va en la fila de cada equipo (la primera seguro); en el resto, en todas
+  if ((name === 'Replays' ? [values[0]] : values).some(row => !String(row[idAt]))) throw new Error('Falta el identificador');
   const sh = tabFor(ss, name);
   const r0 = sh.getLastRow() + 1;
   const range = sh.getRange(r0, 1, values.length, width);
@@ -110,21 +113,26 @@ function append(ss, name, rows) {
   if (name === 'Replays') formatGames(sh, r0, values);
 }
 
-// Cada partida en un bloque: raya gruesa arriba, vuestras filas resaltadas, resultado en verde o rojo
-// y en gris lo que se repite (para que salte a la vista lo que cambia de un jugador a otro)
+// Cada partida en un bloque con raya gruesa arriba. La fila de cada equipo, en negrita y con color
+// (la vuestra en naranja claro, la del rival en lila) y el resultado en verde o rojo; debajo, sus jugadores en un tono más suave.
 function formatGames(sh, r0, values) {
   const head = TABS['Replays'], width = head.length, col = n => head.indexOf(n);
   const ours = values[0][col('Equipo')];
   const fonts = [], backs = [], weights = [];
+  let mine = true, lastGame = null;
   values.forEach((row, i) => {
-    const prev = values[i - 1], sameGame = prev && prev[col('Partida')] === row[col('Partida')];
-    const sameTeam = sameGame && prev[col('Equipo')] === row[col('Equipo')];
-    const mine = row[col('Equipo')] === ours;
-    fonts.push(head.map(h => (sameGame && GAME_COLS.indexOf(h) >= 0) || (sameTeam && TEAM_COLS.indexOf(h) >= 0) ? COLOR.repeat
-      : h === 'Resultado' ? (/^v/i.test(row[col(h)]) ? COLOR.winText : COLOR.lossText) : COLOR.text));
-    backs.push(head.map(h => h === 'Resultado' ? (/^v/i.test(row[col(h)]) ? COLOR.win : COLOR.loss) : mine ? COLOR.ours : '#ffffff'));
-    weights.push(head.map(h => h === 'Resultado' || (mine && h === 'Jugador') ? 'bold' : 'normal'));
-    const border = !sameGame ? SpreadsheetApp.BorderStyle.SOLID_THICK : !sameTeam ? SpreadsheetApp.BorderStyle.SOLID : null;
+    const isTeam = !String(row[col('Jugador')]);
+    let border = null;
+    if (isTeam) {
+      mine = row[col('Equipo')] === ours;
+      border = row[col('Partida')] !== lastGame ? SpreadsheetApp.BorderStyle.SOLID_THICK : SpreadsheetApp.BorderStyle.SOLID;
+      lastGame = row[col('Partida')];
+    }
+    const won = /^v/i.test(row[col('Resultado')]);
+    fonts.push(head.map(h => isTeam && h === 'Resultado' ? (won ? COLOR.winText : COLOR.lossText) : COLOR.text));
+    backs.push(head.map(h => isTeam ? (h === 'Resultado' ? (won ? COLOR.win : COLOR.loss) : mine ? COLOR.oursTeam : COLOR.rivalTeam)
+      : mine ? COLOR.ours : COLOR.rival));
+    weights.push(head.map(h => isTeam || (mine && h === 'Jugador') ? 'bold' : 'normal'));
     if (border) sh.getRange(r0 + i, 1, 1, width).setBorder(true, null, null, null, null, null, COLOR.line, border);
   });
   sh.getRange(r0, 1, values.length, width).setFontColors(fonts).setBackgrounds(backs).setFontWeights(weights).setVerticalAlignment('middle');
@@ -136,6 +144,20 @@ function remove(ss, name, id) {
   if (!sh || sh.getLastRow() < 2) return;
   const at = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(h => String(h).trim()).indexOf(ID_COL[name]);
   if (at < 0) throw new Error('La pestaña «' + name + '» no tiene la columna ' + ID_COL[name]);
-  const ids = sh.getRange(2, at + 1, sh.getLastRow() - 1, 1).getDisplayValues();
-  for (let i = ids.length - 1; i >= 0; i--) if (ids[i][0] === id) sh.deleteRow(i + 2);
+  const ids = sh.getRange(2, at + 1, sh.getLastRow() - 1, 1).getDisplayValues().map(r => r[0]);
+  // Las filas con ese código y, en «Replays», las de jugadores que van debajo (sin código propio)
+  const drop = [];
+  let inside = false;
+  ids.forEach((v, i) => {
+    if (v) inside = v === id;
+    else if (name !== 'Replays') inside = false;
+    if (inside) drop.push(i + 2);
+  });
+  // De abajo arriba, por tramos seguidos
+  for (let k = drop.length - 1; k >= 0;) {
+    let j = k;
+    while (j > 0 && drop[j - 1] === drop[j] - 1) j--;
+    sh.deleteRows(drop[j], k - j + 1);
+    k = j - 1;
+  }
 }

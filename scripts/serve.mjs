@@ -30,11 +30,18 @@ async function fakeBridge(body) {
     tabs[req.tab] ||= [head];
     if (head.some((h, i) => tabs[req.tab][0][i] !== h)) throw new Error(`La pestaña «${req.tab}» tiene otras columnas: hay que ponerle la cabecera nueva`);
     const rows = req.rows.map(r => { if (!Array.isArray(r) || r.length > width) throw new Error('Fila no válida'); return [...r, ...Array(width - r.length).fill('')]; });
-    if (rows.some(r => !String(r[idAt]))) throw new Error('Falta el identificador');
+    if ((req.tab === 'Replays' ? rows.slice(0, 1) : rows).some(r => !String(r[idAt]))) throw new Error('Falta el identificador');
     rows.forEach(r => tabs[req.tab].push(r.map((v, j) => shown(v, head[j]))));
   } else if (req.action === 'remove') {
+    // Las filas con ese código y, en «Replays», las de jugadores que van debajo (sin código propio)
     const at = tabs[req.tab]?.[0].indexOf(ID_COL[req.tab]) ?? -1;
-    if (at >= 0) tabs[req.tab] = tabs[req.tab].filter((r, i) => i === 0 || r[at] !== String(req.id));
+    let inside = false;
+    if (at >= 0) tabs[req.tab] = tabs[req.tab].filter((r, i) => {
+      if (i === 0) return true;
+      if (r[at]) inside = r[at] === String(req.id);
+      else if (req.tab !== 'Replays') inside = false;
+      return !inside;
+    });
   } else if (req.action !== 'read') throw new Error('Acción desconocida');
   await mkdir(new URL('.', STORE), { recursive: true });
   await writeFile(STORE, JSON.stringify(tabs));

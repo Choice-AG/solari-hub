@@ -45,17 +45,25 @@ const toIso = s => {
 const toDmy = iso => iso.split('-').reverse().join('/');
 const headerAt = (rows, a, b) => rows.findIndex(r => r.some(v => norm(String(v)) === a) && r.some(v => norm(String(v)) === b));
 
+// Lo que va en la fila de cada equipo (encima de sus 5 jugadores) y no se repite en las de los jugadores
+const REPLAY_TEAM_COLS = ['Fecha', 'Rival', 'Tipo', 'Duración', 'Equipo', 'Lado', 'Resultado', 'Torres', 'Dragones', 'Barones', 'Larvas', 'Heraldos', 'Inhibidores', 'Partida'];
 function parseReplays(rows) {
   const h = headerAt(rows, 'partida', 'jugador');
   if (h < 0) return [];
   const head = rows[h].map(v => norm(String(v)));
   const C = Object.fromEntries(REPLAY_HEADER.map(n => [n, head.indexOf(norm(n))]));
-  const n = name => cellNum(C[name] < 0 ? '' : r0[C[name]]);
-  let r0;
+  // Fila de equipo: sin jugador. Sus datos valen para las filas de jugadores que vienen debajo.
+  // (Las filas antiguas, con todo repetido en cada jugador, se siguen leyendo igual.)
+  let team = {};
   return rows.slice(h + 1).map(r => {
-    r0 = r;
-    const v = name => C[name] < 0 ? '' : String(r[C[name]] ?? '').trim();
-    if (!v('Partida') || !v('Jugador')) return null;
+    const raw = name => C[name] < 0 ? '' : String(r[C[name]] ?? '').trim();
+    if (!raw('Jugador')) {
+      if (raw('Partida') || raw('Equipo')) team = Object.fromEntries(REPLAY_TEAM_COLS.map(c => [c, raw(c)]));
+      return null;
+    }
+    const v = name => raw(name) || team[name] || '';
+    const n = name => cellNum(v(name));
+    if (!v('Partida')) return null;
     const spells = v('Hechizos').split('+').map(s => fromName(SPELL_ID, s.trim()));
     const [key, sub] = v('Runas').split('·').map(s => fromName(RUNE_ID, s.trim()));
     return {
