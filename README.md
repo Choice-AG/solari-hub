@@ -94,7 +94,32 @@ Si cambias el código del puente (por ejemplo, al actualizar este repositorio): 
 
 La web comprueba la versión del puente: si para guardar replays hace falta uno más nuevo, lo dice al pulsar **Guardar en el Excel**.
 
-### 4. Primera publicación
+### 4. SoloQ desde Riot (opcional)
+
+Sin esto, **Jugadores → SoloQ** sale de la pestaña «Soloq» del Excel, rellenada a mano. Con esto, las partidas de la semana y la liga de cada uno salen solas de la API de Riot cada media hora.
+
+1. Pide una clave en <https://developer.riotgames.com/>. La «Development API Key» caduca cada 24 horas: para que funcione siempre, registra un producto de tipo **Personal API Key** (tarda unos días en aprobarse) y usa esa. Guárdala como secreto:
+
+   ```powershell
+   gh secret set RIOT_API_KEY -R Choice-AG/solari-hub
+   ```
+
+2. Guarda el Riot ID (`Nombre#TAG`, el que sale en el cliente) de cada jugador. Los nombres son los de [config.json](config.json); quien juegue con varias cuentas pone una lista y cuenta la suma, con la liga de la mejor:
+
+   ```powershell
+   gh secret set RIOT_IDS -R Choice-AG/solari-hub
+   ```
+
+   y pega, por ejemplo, `{"Azazel": "Nombre#EUW", "Nico": "Otro#1234", "Sergi": ["Cuenta1#EUW", "Cuenta2#EUW"]}`. Quien no esté aparece con «Sin cuenta de Riot enlazada».
+
+Qué sale de cada sitio:
+
+- **De Riot**: las ranked solo/dúo de EUW desde el lunes a las 00:00 (hora de España), con campeón, K/M/A, CS y visión, y la liga y victorias de la temporada. También un enlace a op.gg de cada cuenta.
+- **Del Excel** (pestaña «Soloq»): los campeones asignados y los counters, el objetivo de partidas y la nota del coach.
+
+Lo ya leído se guarda en la caché de la Action (`.cache/riot.json`): cada ejecución solo pide a Riot las partidas nuevas y no se acerca al límite de la clave. Si Riot falla (clave caducada, Riot caído…), la web se publica igualmente con la pestaña «Soloq» y el motivo sale como aviso en el registro de la Action.
+
+### 5. Primera publicación
 
 En GitHub: **Actions → Publicar web → Run workflow**. Al terminar, la web está en <https://choice-ag.github.io/solari-hub/>.
 
@@ -134,7 +159,7 @@ El script localiza los datos por sus títulos, no por celdas fijas. Se pueden a�
 | Matchups | Bloques de campeón con `Partidas`, `1 Vez Pickeado` entre roles, `Campeones Únicos`, `MEJORES BLINDPICKS`, `MEJORES COUNTERPICKS` |
 | Tier Players | `Equipo / Jugador / Posición …` |
 | Karkup | Bloque `SOLARI ESPORTS` con `G1, G2…` y columnas `Kills, Deaths, Asists, KP%, Min, Cs, Dmg, Oro, Visión` |
-| Soloq | Fila `rol / jugador` (p. ej. `TOP / AZA`), `PRINCIPALES` y `COUNTERS` encima, tabla `Games / Campeón / Resultado …` |
+| Soloq | Fila `rol / jugador` (p. ej. `TOP / AZA`), `PRINCIPALES` y `COUNTERS` encima, tabla `Games / Campeón / Resultado …`. Con Riot conectado, solo se usan los campeones asignados, el objetivo y las notas |
 | Meta Comp | Bloques por tier (`Pick o Ban`, `Picks Muy Fuertes`…), `BLIND PICKS`, `Tier List …` |
 | Replays, Desde la web | Las crea y rellena el puente. Cabeceras: `Fecha / Rival / Tipo / Duración / Equipo / … / Objetos / Torres / … / Partida` (la lista exacta está en `puente/puente.gs`) y `ID / Cuándo / Quién / Tipo / Para / Fecha / Campo / Valor` |
 | Horarios semanales | Bloques por jugador (`Lunes … Domingo`, horas `16:00-17:00`). Se lee el **color** de cada celda: verde puede, rojo no puede, amarillo «no me viene bien» |
@@ -154,3 +179,5 @@ node scripts/serve.mjs                             # http://localhost:8787 (con 
 ```
 
 Con la copia guardada se puede regenerar sin conexión: `node scripts/build.mjs --sheet .cache/excel.json`.
+
+Para probar la parte de Riot sin clave: `node test/riot.mjs` comprueba la lógica con respuestas inventadas, y `node test/riot.mjs --build .cache/excel.json` genera la web con esas partidas de mentira.

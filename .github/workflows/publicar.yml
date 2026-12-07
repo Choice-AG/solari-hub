@@ -31,6 +31,13 @@ jobs:
         with:
           node-version: 22
 
+      # Lo ya leído de Riot (cuentas y partidas), para pedir solo lo nuevo en cada ejecución
+      - uses: actions/cache@v4
+        with:
+          path: .cache/riot.json
+          key: riot-${{ github.run_id }}
+          restore-keys: riot-
+
       - name: Leer el Excel y generar la web
         id: build
         run: node scripts/build.mjs
@@ -40,6 +47,9 @@ jobs:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           BRIDGE_URL: ${{ secrets.BRIDGE_URL }}
           BRIDGE_TOKEN: ${{ secrets.BRIDGE_TOKEN }}
+          # SoloQ desde Riot (opcional)
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+          RIOT_IDS: ${{ secrets.RIOT_IDS }}
           # Si la web publicada ya tiene estos datos, no se vuelve a publicar
           LIVE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
 

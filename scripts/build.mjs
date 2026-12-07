@@ -5,7 +5,8 @@
 //   node scripts/build.mjs --sheet copia.json usa una copia guardada con --save
 //   node scripts/build.mjs --save copia.json  además guarda lo leído del Excel (para probar sin conexión)
 //
-// Variables: SITE_PASSWORD (obligatoria), SHEET_ID y GOOGLE_SERVICE_ACCOUNT (para leer el Excel), BRIDGE_URL y BRIDGE_TOKEN (para guardar desde la web), LIVE_URL (opcional: si la web publicada ya tiene
+// Variables: SITE_PASSWORD (obligatoria), SHEET_ID y GOOGLE_SERVICE_ACCOUNT (para leer el Excel), BRIDGE_URL y BRIDGE_TOKEN (para guardar desde la web),
+// RIOT_API_KEY y RIOT_IDS (opcional: SoloQ desde la API de Riot, ver scripts/riot.mjs), LIVE_URL (opcional: si la web publicada ya tiene
 // estos mismos datos, avisa a GitHub de que no hace falta volver a publicar).
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
@@ -15,6 +16,7 @@ import { dirname, resolve } from 'node:path';
 import { fetchSheet } from './sheets.mjs';
 import { parseSheet } from './parse.mjs';
 import { CHAMPIONS, normKey } from './champions.mjs';
+import { riotSoloq, mergeSoloq } from './riot.mjs';
 
 const root = new URL('..', import.meta.url);
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
@@ -33,6 +35,13 @@ const sheet = arg('--sheet')
 if (arg('--save')) { await mkdir(dirname(resolve(arg('--save'))), { recursive: true }); await writeFile(arg('--save'), JSON.stringify(sheet)); }
 
 const data = parseSheet(sheet, config);
+// SoloQ desde Riot (opcional): si hay clave y Riot IDs, las partidas y la liga salen de ahí en vez de la pestaña «Soloq»
+if (process.env.RIOT_API_KEY && process.env.RIOT_IDS) {
+  try {
+    const riot = await riotSoloq({ key: process.env.RIOT_API_KEY, ids: JSON.parse(process.env.RIOT_IDS), cacheFile: new URL('.cache/riot.json', root) });
+    data.SOLOQ = mergeSoloq(data.SOLOQ, riot, config);
+  } catch (e) { data.WARNINGS.push(`SoloQ de Riot: ${e.message}. Se usa la pestaña «Soloq».`); }
+} else console.log('Sin Riot (RIOT_API_KEY y RIOT_IDS): SoloQ sale de la pestaña «Soloq».');
 // Puente para guardar desde la web (opcional). Va dentro de los datos cifrados: solo lo ve quien tiene la contraseña.
 if (process.env.BRIDGE_URL && process.env.BRIDGE_TOKEN) data.BRIDGE = { url: process.env.BRIDGE_URL, token: process.env.BRIDGE_TOKEN };
 else console.log('Sin puente (BRIDGE_URL y BRIDGE_TOKEN): la web no podrá guardar en el Excel.');

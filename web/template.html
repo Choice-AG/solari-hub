@@ -224,8 +224,9 @@ details.scout:not([open]) { gap: 0; }
 .also { font-size: .84rem; color: var(--muted); }
 
 /* players */
-.pcard { display: grid; gap: 12px; }
-.pcard-head { display: flex; align-items: center; gap: 12px; }
+.pcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.pcard-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pcard-head > div:nth-child(2) { flex: 1; min-width: 0; }
 .badge { width: 44px; height: 44px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: .8rem; flex: none; }
 .pcard-head h2 { font-size: 1.2rem; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -269,7 +270,7 @@ details.scout:not([open]) { gap: 0; }
 .pool { display: grid; grid-template-columns: 60px repeat(5, minmax(120px, 1fr)); gap: 6px; min-width: 720px; }
 .pool .cell { min-height: 54px; border: 1px dashed var(--line); background: none; border-radius: 8px; display: grid; place-items: center; color: var(--muted); font-size: .75rem; }
 /* soloq */
-.sq { display: grid; gap: 12px; }
+.sq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .goal { display: grid; gap: 4px; }
 .goal .bar { height: 8px; }
 .goal .bar i { background: var(--accent); }
@@ -792,20 +793,25 @@ function renderSoloq() {
     const assigned = [...p.main, ...p.counters].map(norm);
     const off = assigned.length ? [...new Set(p.games.map(g => g[0]).filter(c => !assigned.includes(norm(c))))] : [];
     const hasVis = p.games.some(g => g[8] != null);
-    const rows = p.games.map((g, i) => `<tr><td class="muted">${i + 1}</td><td>${champ(g[0])}${g[7] ? ` <span class="chip">${esc(g[7])}</span>` : ''}</td><td>${pill(g[1])}</td>
+    const riot = SOLOQ.source === 'riot';
+    const opgg = (p.accounts || []).map(a => { const [n, t] = a.split('#'); return `<a class="chip" href="https://www.op.gg/lol/summoners/euw/${encodeURIComponent(n)}-${encodeURIComponent(t)}" target="_blank" rel="noopener noreferrer" title="${esc(a)}">op.gg ↗</a>`; }).join(' ');
+    const rows = p.games.map((g, i) => [i, g]).reverse().map(([i, g]) => `<tr><td class="muted">${i + 1}</td><td>${champ(g[0])}${g[7] ? ` <span class="chip">${esc(g[7])}</span>` : ''}</td><td>${pill(g[1])}</td>
       <td class="r">${g.length > 2 ? `${g[2]}/${g[3]}/${g[4]}` : '<span class="muted">—</span>'}</td><td class="r">${g[5] != null && g[6] ? (g[5] / g[6]).toFixed(1) : '<span class="muted">—</span>'}</td>${hasVis ? `<td class="r">${g[8] ?? '—'}</td>` : ''}</tr>`).join('');
-    return `<section class="panel sq"><div class="pcard-head"><div class="badge">${p.role}</div><div><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]}</span></div></div>
-      <div class="goal"><div class="panel-head"><span class="eyebrow">Objetivo</span><span class="num note"><b style="color:var(--fg)">${n}</b> de ${SOLOQ.target} partidas</span></div><div class="bar"><i style="width:${Math.min(100, n / SOLOQ.target * 100)}%"></i></div></div>
-      <div class="split"><div><span class="eyebrow">Victorias</span><b class="num">${w}-${n - w}</b><span class="note">${pct(w, n)}%</span></div><div><span class="eyebrow">KDA · CS/min</span><b class="num">${kda}</b><span class="note num">${csm} CS/min</span></div></div>
+    return `<section class="panel sq"><div class="pcard-head"><div class="badge">${p.role}</div><div style="display:grid; gap:2px"><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]}${p.rank ? ` · <b style="color:var(--fg)">${esc(p.rank)}</b>` : ''}${p.season ? ` · ${p.season[0]}V ${p.season[1]}D en la temporada` : ''}</span></div>${opgg ? `<div class="chips">${opgg}</div>` : ""}</div>
+      ${riot && !p.linked ? '<span class="chip warn" style="justify-self:start">Sin cuenta de Riot enlazada</span>' : ''}
+      ${SOLOQ.target ? `<div class="goal"><div class="panel-head"><span class="eyebrow">Objetivo</span><span class="num note"><b style="color:var(--fg)">${n}</b> de ${SOLOQ.target} partidas</span></div><div class="bar"><i style="width:${Math.min(100, n / SOLOQ.target * 100)}%"></i></div></div>` : ''}
+      <div class="split"><div><span class="eyebrow">Esta semana</span><b class="num">${w}-${n - w}</b><span class="note">${n ? pct(w, n) + '% de victorias' : 'Sin partidas'}</span></div><div><span class="eyebrow">KDA · CS/min</span><b class="num">${kda}</b><span class="note num">${csm} CS/min</span></div></div>
       ${p.main.length ? `<div style="display:grid; gap:6px"><span class="eyebrow">Principales asignados</span><div class="chips">${p.main.map(c => `${cchip(c, 'good')}`).join('')}</div></div>
         <div style="display:grid; gap:6px"><span class="eyebrow">Counters</span><div class="chips">${p.counters.map(c => cchip(c)).join('')}</div></div>` : '<span class="note">Sin campeones asignados en la hoja.</span>'}
       ${off.length ? `<div class="note">Fuera de lo asignado: ${off.map(esc).join(', ')}</div>` : ''}
       ${p.note ? `<blockquote class="quote">${esc(p.note)}</blockquote>` : ''}
-      <div class="scroll"><table><thead><tr><th>#</th><th>Campeón</th><th></th><th class="r">K/M/A</th><th class="r">CS/min</th>${hasVis ? '<th class="r">Visión</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+      ${n ? `<details class="add"${n <= 6 ? ' open' : ''}><summary>Partidas (${n}, la última arriba)</summary><div class="scroll"><table><thead><tr><th>#</th><th>Campeón</th><th></th><th class="r">K/M/A</th><th class="r">CS/min</th>${hasVis ? '<th class="r">Visión</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></details>` : ''}
     </section>`;
   }).join('');
   const tot = SOLOQ.players.reduce((n, p) => n + p.games.length, 0);
-  return `<div class="alert"><b>Datos de la ${esc(SOLOQ.week.replace(/^S/, 's'))}</b>, la última que hay apuntada en la hoja. ${tot} partidas entre los cinco; el objetivo es ${SOLOQ.target} por cabeza.</div>
+  const weekTxt = esc(SOLOQ.week.replace(/^S/, 's'));
+  return `${SOLOQ.source === 'riot' ? `<p class="note" style="margin:0">Ranked solo/dúo de la <b>${weekTxt}</b>, directamente de Riot · se actualiza sola cada media hora · ${tot} partidas entre los cinco${SOLOQ.target ? `; el objetivo es ${SOLOQ.target} por cabeza` : ''}.</p>`
+    : `<div class="alert"><b>Datos de la ${weekTxt}</b>, la última que hay apuntada en la hoja. ${tot} partidas entre los cinco${SOLOQ.target ? `; el objetivo es ${SOLOQ.target} por cabeza` : ''}.</div>`}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); align-items:start">${cards}</div>`;
 }
 
