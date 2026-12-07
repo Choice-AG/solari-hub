@@ -14,6 +14,7 @@ import { appendFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fetchSheet } from './sheets.mjs';
 import { parseSheet } from './parse.mjs';
+import { CHAMPIONS, normKey } from './champions.mjs';
 
 const root = new URL('..', import.meta.url);
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
@@ -51,8 +52,11 @@ const payload = JSON.stringify({ v: 1, iter: ITERATIONS, salt: b64(salt), iv: b6
 // La página = plantilla + lector de replays + lista de campeones (para nombrar los de las replays)
 const champsJs = (await readFile(new URL('scripts/champions.mjs', root), 'utf8')).replace(/^export /gm, '');
 const replaysJs = await readFile(new URL('web/replays.js', root), 'utf8');
+const icons = await championIcons();
+console.log(`Iconos de campeones: parche ${icons.v}, ${Object.keys(icons.ids).length} de ${CHAMPIONS.length}.`);
 const template = (await readFile(new URL('web/template.html', root), 'utf8'))
-  .replace('/*__CHAMPIONS__*/', () => champsJs).replace('/*__REPLAYS__*/', () => replaysJs);
+  .replace('/*__CHAMPIONS__*/', () => champsJs).replace('/*__REPLAYS__*/', () => replaysJs)
+  .replace('/*__ICONS__*/{}', () => JSON.stringify(icons));
 const html = template.replace('__PAYLOAD__', () => payload);
 
 // Huella de esta versión (sin la hora de lectura): si no cambia, no hace falta publicar.
@@ -76,3 +80,23 @@ if (process.env.LIVE_URL) {
   } catch { console.log('No he podido leer la versión publicada: se publica igualmente.'); }
 }
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
+
+// Iconos: pide a Riot el último parche y el id de imagen de cada campeón (MonkeyKing = Wukong…).
+// Sin conexión usa un parche fijo y saca el id del nombre.
+async function championIcons() {
+  const ids = {};
+  const guess = n => ({ Wukong: 'MonkeyKing', 'Nunu & Willump': 'Nunu', 'Renata Glasc': 'Renata', "Kai'Sa": 'Kaisa', "Cho'Gath": 'Chogath',
+    "Vel'Koz": 'Velkoz', "Kha'Zix": 'Khazix', "Bel'Veth": 'Belveth', LeBlanc: 'Leblanc' }[n] || n.replace(/[^A-Za-z]/g, ''));
+  try {
+    const get = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+    const v = (await get('https://ddragon.leagueoflegends.com/api/versions.json'))[0];
+    const byKey = Object.fromEntries(Object.values((await get(`https://ddragon.leagueoflegends.com/cdn/${v}/data/en_US/champion.json`)).data)
+      .flatMap(c => [[normKey(c.name), c.id], [normKey(c.id), c.id]]));
+    for (const n of CHAMPIONS) if (byKey[normKey(n)]) ids[n] = byKey[normKey(n)];
+    return { v, ids };
+  } catch (e) {
+    console.warn('Aviso: no he podido leer los iconos de Riot (' + e.message + '): uso nombres aproximados.');
+    for (const n of CHAMPIONS) ids[n] = guess(n);
+    return { v: '16.23.1', ids };
+  }
+}

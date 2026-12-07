@@ -6,7 +6,7 @@
 <title>Solari eSports Hub</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https://ddragon.leagueoflegends.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -150,8 +150,9 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .cell-thin { color: var(--muted); }
 
 /* champion monogram */
+.mono img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); }
 .champ { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.mono { width: 26px; height: 26px; border-radius: 6px; display: inline-grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: .7rem; color: var(--fg); flex: none; }
+.mono { position: relative; overflow: hidden; width: 26px; height: 26px; border-radius: 6px; display: inline-grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: .7rem; color: var(--fg); flex: none; }
 .role { font-size: .72rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
 
 /* bans */
@@ -200,6 +201,7 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .split b { font-family: var(--font-display); font-size: 1.3rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .chips .chip { font-size: .76rem; }
+.chip .mono { width: 18px; height: 18px; border-radius: 50%; font-size: .55rem; margin-left: -5px; }
 .chips .chip.good { background: var(--win-soft); color: var(--win); }
 .chips .chip.bad { background: var(--loss-soft); color: var(--loss); }
 
@@ -303,6 +305,8 @@ body:not(.locked) #gate { display: none; }
 <script>
 /*__CHAMPIONS__*/
 const champName = champ;
+// Iconos oficiales (Data Dragon de Riot): versión del parche y nombre → id de la imagen
+const ICONS = /*__ICONS__*/{};
 </script>
 <script>
 function startApp(D) {
@@ -336,9 +340,14 @@ function hue(name) { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt
 function mono(name) {
   const words = name.replace(/[^A-Za-zÀ-ÿ ]/g, '').split(' ').filter(Boolean);
   const ini = words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2);
-  return `<span class="mono" aria-hidden="true" style="background: hsl(${hue(name)} 55% 50% / .22)">${esc(ini)}</span>`;
+  // Icono de Riot encima de las iniciales; si no carga, se quitan y quedan las iniciales
+  const id = ICONS.ids && (ICONS.ids[name] || ICONS.ids[champName(name) || '']);
+  const img = id ? `<img src="https://ddragon.leagueoflegends.com/cdn/${ICONS.v}/img/champion/${id}.png" alt="" loading="lazy" onerror="this.remove()">` : '';
+  return `<span class="mono" aria-hidden="true" style="background: hsl(${hue(name)} 55% 50% / .22)">${esc(ini)}${img}</span>`;
 }
 const champ = name => `<span class="champ">${mono(name)}${esc(name)}</span>`;
+// Etiqueta con icono pequeño si el texto es un campeón («Akali» o «Akali en blind»)
+const cchip = (text, cls = '') => { const n = champName(text.replace(/ en (blind|counter)$/, '')); return `<span class="chip ${cls}">${n ? mono(n) : ''}${esc(text)}</span>`; };
 const pill = r => `<span class="pill ${r}" title="${RES_LONG[r]}">${RES_LABEL[r]}</span>`;
 const wdlBar = o => `<div class="bar" aria-hidden="true"><i class="w" style="width:${o.W / o.n * 100}%"></i><i class="d" style="width:${o.D / o.n * 100}%"></i><i class="l" style="width:${o.L / o.n * 100}%"></i></div>`;
 const wrCell = (w, g) => g ? `<div class="wrbar"><div class="bar"><i class="w" style="width:${w / g * 100}%"></i></div><span class="num">${pct(w, g)}%</span></div>` : '<span class="muted">—</span>';
@@ -535,7 +544,7 @@ function renderChamps() {
 
 /* ---------------- JUGADORES ---------------- */
 function renderPlayers() {
-  const chips = (list, cls) => list.length ? `<div class="chips">${list.map(c => `<span class="chip ${cls}">${esc(c)}</span>`).join('')}</div>` : '<span class="muted" style="font-size:.85rem">Nada apuntado</span>';
+  const chips = (list, cls) => list.length ? `<div class="chips">${list.map(c => `${cchip(c, cls)}`).join('')}</div>` : '<span class="muted" style="font-size:.85rem">Nada apuntado</span>';
   const cards = PLAYERS.map(p => {
     const g = p.bp[0] + p.cp[0];
     return `<section class="panel pcard"><div class="pcard-head"><div class="badge">${p.role}</div><div><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]} · ${p.unique} campeones distintos en ${g} mapas</span></div></div>
@@ -601,7 +610,7 @@ function renderMeta() {
   const lists = META.lists.map(([title, byRole]) => `<section class="panel"><div class="panel-head"><h2>${title}</h2><span class="note">«En alza» y «flojo» son los 🔥 y 💩 del Excel</span></div>
     <div class="ranks">${R.map(r => `<div><h3 style="margin-bottom:8px">${ROLES[r]}</h3><ol>${byRole[r].map(x => { const n = x.replace(/[*!]$/, ''); const tag = x.endsWith('*') ? '<span class="tag hot">en alza</span>' : x.endsWith('!') ? '<span class="tag cold">flojo</span>' : '<span></span>'; return `<li>${champ(n)}${tag}</li>`; }).join('')}</ol></div>`).join('')}</div></section>`).join('');
   const pool = '<div></div>' + R.map(r => `<div class="bh">${ROLES[r]}</div>`).join('') + ['SS', 'S', 'A', 'B'].map(t => `<div class="tier" style="justify-content:center">${t}</div>` + R.map(() => '<div class="cell">vacío</div>').join('')).join('');
-  const sugg = PLAYERS.map(p => `<div style="display:grid; gap:6px"><span class="eyebrow">${ROLES[p.role]} · ${esc(p.name)}</span><div class="chips">${p.bestBP.map(c => `<span class="chip good">${esc(c)}</span>`).join('')}</div></div>`).join('');
+  const sugg = PLAYERS.map(p => `<div style="display:grid; gap:6px"><span class="eyebrow">${ROLES[p.role]} · ${esc(p.name)}</span><div class="chips">${p.bestBP.map(c => `${cchip(c, 'good')}`).join('')}</div></div>`).join('');
 
   return `<div class="head"><div><span class="eyebrow">Hoja «Meta Comp» · ${esc(META.patch)}</span><h1>Meta y pool</h1></div></div>
     <section class="panel"><div class="panel-head"><h2>Cómo está el meta</h2><span class="note">Presencia y % de victorias de la hoja; debajo, cómo os va a vosotros con ese campeón</span></div>
@@ -630,8 +639,8 @@ function renderSoloq() {
     return `<section class="panel sq"><div class="pcard-head"><div class="badge">${p.role}</div><div><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]}</span></div></div>
       <div class="goal"><div class="panel-head"><span class="eyebrow">Objetivo de la semana</span><span class="num note"><b style="color:var(--fg)">${n}</b> de ${SOLOQ.target} partidas</span></div><div class="bar"><i style="width:${Math.min(100, n / SOLOQ.target * 100)}%"></i></div></div>
       <div class="split"><div><span class="eyebrow">Victorias</span><b class="num">${w}-${n - w}</b><span class="note">${pct(w, n)}%</span></div><div><span class="eyebrow">KDA · CS/min</span><b class="num">${kda}</b><span class="note num">${csm} CS/min</span></div></div>
-      ${p.main.length ? `<div style="display:grid; gap:6px"><span class="eyebrow">Principales asignados</span><div class="chips">${p.main.map(c => `<span class="chip good">${esc(c)}</span>`).join('')}</div></div>
-        <div style="display:grid; gap:6px"><span class="eyebrow">Counters</span><div class="chips">${p.counters.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div></div>` : '<span class="note">Sin campeones asignados en la hoja.</span>'}
+      ${p.main.length ? `<div style="display:grid; gap:6px"><span class="eyebrow">Principales asignados</span><div class="chips">${p.main.map(c => `${cchip(c, 'good')}`).join('')}</div></div>
+        <div style="display:grid; gap:6px"><span class="eyebrow">Counters</span><div class="chips">${p.counters.map(c => cchip(c)).join('')}</div></div>` : '<span class="note">Sin campeones asignados en la hoja.</span>'}
       ${off.length ? `<div class="note">Fuera de lo asignado: ${off.map(esc).join(', ')}</div>` : ''}
       ${p.note ? `<blockquote class="quote">${esc(p.note)}</blockquote>` : ''}
       <div class="scroll"><table><thead><tr><th>#</th><th>Campeón</th><th></th><th class="r">K/M/A</th><th class="r">CS/min</th>${hasVis ? '<th class="r">Visión</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
