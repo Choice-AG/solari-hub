@@ -129,13 +129,15 @@ function teamBar(g, side, label) {
     <div class="sum-tot num"><span class="kda"><b>${sumOf(ps, 'k')}</b> / <b>${sumOf(ps, 'd')}</b> / <b>${sumOf(ps, 'a')}</b></span><span><b>${big(sumOf(ps, 'gold'))}</b> oro</span>
       ${obj.map(([l, v]) => `<span>${l} <b>${v ?? 0}</b></span>`).join('')}</div></div>`;
 }
+// Las dos primeras celdas de cada jugador: campeón con su nivel, hechizos y runas; nombre, rol y campeón
+const playerCells = p => `<td><div class="pic"><span class="lvl">${mono(p.champ || '?')}${p.level ? `<b>${p.level}</b>` : ''}</span>
+      <span class="pair">${spellImg(p.spells?.[0])}${spellImg(p.spells?.[1])}</span><span class="pair">${runeImg(p.keystone)}${runeImg(p.sub, 'rn sub')}</span></div></td>
+    <td class="who"><b>${esc(p.name)}</b><small>${esc(p.role)} · ${esc(p.champ)}</small></td>`;
 function scoreRows(g, side, maxDmg) {
   const ps = g.players.filter(p => p.team === side).sort(byRole);
   const kills = sumOf(ps, 'k') || 1;
   return ps.map(p => `<tr class="${isOurs(g, p) ? 'us' : ''}">
-    <td><div class="pic"><span class="lvl">${mono(p.champ || '?')}${p.level ? `<b>${p.level}</b>` : ''}</span>
-      <span class="pair">${spellImg(p.spells?.[0])}${spellImg(p.spells?.[1])}</span><span class="pair">${runeImg(p.keystone)}${runeImg(p.sub, 'rn sub')}</span></div></td>
-    <td class="who"><b>${esc(p.name)}</b><small>${esc(p.role)} · ${esc(p.champ)}</small></td>
+    ${playerCells(p)}
     <td class="r num">${p.k} / <span class="deaths">${p.d}</span> / ${p.a}<small>${String(fmt1(Math.round(kdaOf(p) * 10) / 10)).replace('.', ',')} KDA · ${Math.round((p.k + p.a) / kills * 100)}% KP</small></td>
     <td class="dmg num">${thousands(p.dmg)}<span class="bar"><i style="width:${(p.dmg / maxDmg * 100).toFixed(1)}%"></i></span></td>
     <td class="r num">${thousands(p.taken)}</td>
@@ -159,10 +161,10 @@ function graphs(g) {
 const named = list => `<span class="named">${list.filter(([, name]) => name).map(([img, name]) => `<span>${img}${esc(name)}</span>`).join('')}</span>`;
 function moreTable(g) {
   const order = [...sideOf(g, true), ...sideOf(g, false)];
-  return `<div class="scroll"><table><thead><tr><th>Jugador</th><th class="r">Nivel</th><th class="r">Mitigado</th><th class="r">Daño a torres</th><th class="r">CC (s)</th><th class="r">Muerto (s)</th>
+  return `<div class="scroll"><table class="gboard"><thead><tr><th></th><th>Jugador</th><th class="r">Mitigado</th><th class="r">Daño a torres</th><th class="r">CC (s)</th><th class="r">Muerto (s)</th>
     <th class="r">Guardianes</th><th class="r">Quitados</th><th class="r">Control</th><th>Multikill</th><th>Hechizos</th><th>Runas</th></tr></thead><tbody>
-    ${order.map((p, i) => `<tr class="${isOurs(g, p) ? 'us' : ''}${i === 5 ? ' rival-start' : ''}"><td class="nowrap">${champ(p.champ || '?')} <span class="muted">${esc(p.name)}</span></td>
-      <td class="r num">${p.level || '—'}</td><td class="r num">${thousands(p.mitigated)}</td><td class="r num">${thousands(p.turretDmg)}</td>
+    ${order.map((p, i) => `<tr class="${isOurs(g, p) ? 'us' : ''}${i === 5 ? ' rival-start' : ''}">
+      ${playerCells(p)}<td class="r num">${thousands(p.mitigated)}</td><td class="r num">${thousands(p.turretDmg)}</td>
       <td class="r num">${p.cc ?? 0}</td><td class="r num">${p.dead ?? 0}</td><td class="r num">${p.wards ?? 0}</td><td class="r num">${p.wardsKilled ?? 0}</td><td class="r num">${p.control ?? 0}</td>
       <td>${MULTI[p.multi] || '—'}</td><td>${named((p.spells || []).map(id => [spellImg(id), spellName(id)]))}</td>
       <td>${named([[runeImg(p.keystone), runeName(p.keystone)], [runeImg(p.sub, 'rn sub'), runeName(p.sub)]])}</td></tr>`).join('')}
