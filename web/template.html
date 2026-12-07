@@ -17,7 +17,7 @@
   --surface: #ffffff;
   --surface-2: #eaeef5;
   --fg: #131a27;
-  --muted: #5a6479;
+  --muted: #4c566a;
   --line: #d9dfe9;
   --accent: #c7700f;
   --accent-soft: rgba(199,112,15,.12);
@@ -34,14 +34,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0c1018; --surface: #141a26; --surface-2: #1b2331; --fg: #e7ebf2; --muted: #8e98ad; --line: #252f42;
+    --bg: #0c1018; --surface: #141a26; --surface-2: #1b2331; --fg: #e7ebf2; --muted: #a3adc1; --line: #252f42;
     --accent: #f2a53f; --accent-soft: rgba(242,165,63,.14); --on-accent: #1a1204;
     --win: #39c98b; --win-soft: rgba(57,201,139,.14); --loss: #f0675d; --loss-soft: rgba(240,103,93,.14);
     --draw: #8d96a9; --draw-soft: rgba(141,150,169,.16); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0c1018; --surface: #141a26; --surface-2: #1b2331; --fg: #e7ebf2; --muted: #8e98ad; --line: #252f42;
+  --bg: #0c1018; --surface: #141a26; --surface-2: #1b2331; --fg: #e7ebf2; --muted: #a3adc1; --line: #252f42;
   --accent: #f2a53f; --accent-soft: rgba(242,165,63,.14); --on-accent: #1a1204;
   --win: #39c98b; --win-soft: rgba(57,201,139,.14); --loss: #f0675d; --loss-soft: rgba(240,103,93,.14);
   --draw: #8d96a9; --draw-soft: rgba(141,150,169,.16); color-scheme: dark;
@@ -51,7 +51,7 @@
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-body); overflow-x: clip; }
 [hidden] { display: none !important; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
-.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1440px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
 h2 { font-size: 1.05rem; font-weight: 600; }
 h3 { font-size: .95rem; font-weight: 600; }
@@ -59,7 +59,7 @@ button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
-.eyebrow { font-size: .7rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; }
+.eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; }
 
 /* top bar */
 .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -70,10 +70,32 @@ button { font: inherit; color: inherit; }
 .brand span { font-size: .72rem; color: var(--muted); display: block; line-height: 1.1; }
 .nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .nav::-webkit-scrollbar { display: none; }
-.nav a { padding: 8px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; white-space: nowrap; }
+.nav a { display: flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .92rem; white-space: nowrap; }
+.nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .nav a:hover { color: var(--fg); background: var(--surface-2); }
 .nav a[aria-current="page"] { color: var(--fg); background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
-@media (max-width: 720px) { .top .wrap { flex-direction: column; align-items: stretch; gap: 4px; padding-block: 8px 4px; } }
+@media (max-width: 720px) {
+  .top .wrap { min-height: 50px; }
+  .brand span { display: none; }
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); gap: 0; overflow: visible;
+    padding: 4px max(4px, env(safe-area-inset-left, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -6px 18px rgba(0,0,0,.18); }
+  .nav a { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; padding: 7px 2px 5px; font-size: .68rem; font-weight: 600; border-radius: 10px; }
+  .nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .nav span[data-short] { font-size: 0; } .nav span[data-short]::after { content: attr(data-short); font-size: .68rem; }
+  .nav svg { width: 23px; height: 23px; }
+  .nav a[aria-current="page"] { box-shadow: none; color: var(--accent); background: var(--accent-soft); }
+  body { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+/* Subapartados dentro de una sección */
+.subnav { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; margin-top: -6px; }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav a { padding: 9px 14px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: .95rem; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.subnav a:hover { color: var(--fg); }
+.subnav a[aria-current="page"] { color: var(--fg); border-color: var(--accent); }
+.subnav a small { color: var(--muted); font-weight: 500; margin-left: 4px; }
+/* En el móvil sobran algunas columnas */
+@media (max-width: 560px) { .hide-sm { display: none !important; } main.wrap { padding-block: 16px 32px; gap: 16px; } .panel { padding: 14px; } }
 
 main.wrap { padding-block: 24px 48px; display: grid; gap: 20px; }
 .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
@@ -82,7 +104,7 @@ main.wrap { padding-block: 24px 48px; display: grid; gap: 20px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; display: grid; gap: 14px; align-content: start; }
 .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .grid { display: grid; gap: 20px; }
-.g2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .g3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 
 /* next match */
@@ -101,6 +123,7 @@ main.wrap { padding-block: 24px 48px; display: grid; gap: 20px; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 4px; }
 .tile .big { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
 .tile .big small { font-size: .5em; color: var(--muted); font-weight: 500; margin-left: 4px; }
+@media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; gap: 8px; } .tile { padding: 10px 12px; } .tile .big { font-size: 1.45rem; } .tile .big small { display: block; margin: 0; } .tile .wdl { gap: 6px; font-size: .8rem; flex-wrap: wrap; } .tile.form-tile { grid-column: 1 / -1; } }
 .wdl { display: flex; gap: 10px; font-size: .85rem; color: var(--muted); }
 .wdl b { color: var(--fg); font-weight: 600; }
 .bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; display: flex; }
@@ -113,10 +136,10 @@ main.wrap { padding-block: 24px 48px; display: grid; gap: 20px; }
 .pill.L { background: var(--loss-soft); color: var(--loss); }
 .pill.D { background: var(--draw-soft); color: var(--draw); }
 .form { display: flex; gap: 5px; flex-wrap: wrap; }
-.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .76rem; font-weight: 600; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .chip.comp { background: var(--accent-soft); color: var(--accent); }
 .chip.warn { background: var(--loss-soft); color: var(--loss); }
-.cc { font-size: .66rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; letter-spacing: .04em; }
+.cc { font-size: .7rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; letter-spacing: .04em; }
 
 /* controls */
 .seg { display: inline-flex; background: var(--surface-2); border-radius: 9px; padding: 3px; gap: 2px; flex-wrap: wrap; }
@@ -132,7 +155,7 @@ main.wrap { padding-block: 24px 48px; display: grid; gap: 20px; }
 /* tables */
 .scroll { overflow-x: auto; min-width: 0; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9rem; }
-th { text-align: left; font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { text-align: left; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th.r, td.r { text-align: right; }
 th button { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
 th button[aria-sort]::after { content: " ↓"; color: var(--accent); }
@@ -153,7 +176,7 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .mono img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); }
 .champ { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .mono { position: relative; overflow: hidden; width: 26px; height: 26px; border-radius: 6px; display: inline-grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: .7rem; color: var(--fg); flex: none; }
-.role { font-size: .72rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+.role { font-size: .78rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
 
 /* bans */
 .bans { display: grid; gap: 7px; }
@@ -163,14 +186,18 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 
 /* calendar */
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.cal .dow { font-size: .68rem; text-transform: uppercase; color: var(--muted); text-align: center; font-weight: 600; letter-spacing: .06em; }
-.cal .day { min-height: 64px; border-radius: 7px; background: var(--surface-2); padding: 5px 6px; display: grid; align-content: start; gap: 3px; font-size: .7rem; min-width: 0; }
+.cal .dow { font-size: .72rem; text-transform: uppercase; color: var(--muted); text-align: center; font-weight: 600; letter-spacing: .06em; }
+.cal .day { min-height: 76px; border-radius: 7px; background: var(--surface-2); padding: 5px 6px; display: grid; align-content: start; gap: 3px; font-size: .76rem; min-width: 0; }
 .cal .day.empty { background: none; }
 .cal .day .n { font-weight: 600; font-size: .78rem; color: var(--muted); }
 .cal .day.today { outline: 2px solid var(--accent); }
 .cal .ev { border-radius: 4px; padding: 1px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface); }
 .cal .ev.match { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .cal .ev.off { color: var(--loss); background: var(--loss-soft); }
+.cal-nav { display: flex; align-items: center; gap: 8px; }
+.cal-nav .ghost { padding: 2px 10px; font-size: 1.1rem; line-height: 1.2; }
+.cal-nav h2 { min-width: 9.5em; text-align: center; }
+table.standings td.team { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 100%; }
 .cal .ev.W { color: var(--win); } .cal .ev.L { color: var(--loss); } .cal .ev.D { color: var(--draw); }
 @media (max-width: 560px) { .cal .day { min-height: 48px; } .cal .ev { font-size: .6rem; } }
 
@@ -178,6 +205,11 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .scout { display: grid; gap: 14px; }
 .scout-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: start; }
 .scout-head h2 { font-size: 1.3rem; }
+details.scout > summary { list-style: none; cursor: pointer; }
+details.scout > summary::-webkit-details-marker { display: none; }
+details.scout > summary h2::after { content: "▾"; font-size: .8em; color: var(--muted); margin-left: 8px; display: inline-block; transition: transform .15s; }
+details.scout:not([open]) > summary h2::after { transform: rotate(-90deg); }
+details.scout:not([open]) { gap: 0; }
 .kv { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; }
 .kv div { display: grid; }
 .kv span { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
@@ -185,11 +217,11 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .lane { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .lane .who { display: grid; align-content: start; gap: 2px; }
 .lane .who b { font-family: var(--font-display); font-size: .85rem; }
-.lane .who small { color: var(--muted); font-size: .72rem; line-height: 1.25; overflow-wrap: anywhere; }
+.lane .who small { color: var(--muted); font-size: .78rem; line-height: 1.25; overflow-wrap: anywhere; }
 .mains { display: grid; gap: 5px; }
 .main { display: grid; grid-template-columns: minmax(0, 140px) 1fr 40px; gap: 8px; align-items: center; font-size: .85rem; }
 .main .bar i { background: var(--accent); }
-.also { font-size: .78rem; color: var(--muted); }
+.also { font-size: .84rem; color: var(--muted); }
 
 /* players */
 .pcard { display: grid; gap: 12px; }
@@ -206,13 +238,14 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .chips .chip.bad { background: var(--loss-soft); color: var(--loss); }
 
 /* availability */
-.avail { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 3px; font-size: .74rem; }
+.avail { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 3px; font-size: .8rem; }
 .avail .h { color: var(--muted); font-weight: 600; text-align: center; padding: 2px 0; }
 .avail .t { color: var(--muted); padding-right: 4px; display: flex; align-items: center; }
 .avail .c { border-radius: 4px; min-height: 22px; display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .c.g { background: var(--win-soft); color: var(--win); }
 .c.r { background: var(--loss-soft); color: var(--loss); }
-.c.x { background: var(--surface-2); }
+.c.n { background: var(--surface-2); }
+.c.p { background: var(--accent-soft); color: var(--accent); }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); align-items: center; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
 /* meta board */
@@ -220,8 +253,10 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .board .bh { font-family: var(--font-display); font-weight: 600; font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 4px 6px; }
 .board .tier { font-family: var(--font-display); font-weight: 700; font-size: .85rem; padding: 10px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; }
 .board .cell { background: var(--surface-2); border-radius: 8px; padding: 8px; display: grid; gap: 6px; align-content: start; min-height: 48px; }
-.mc { display: grid; gap: 2px; font-size: .82rem; }
-.mc .stats { font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; padding-left: 34px; }
+.mc { display: grid; gap: 2px; font-size: .86rem; }
+/* En el móvil, el tablero del meta va en una columna: cada nivel con sus cinco roles debajo */
+@media (max-width: 720px) { .board { min-width: 0; grid-template-columns: minmax(0, 1fr); } .board .bh, .board > div:first-child { display: none; } .board .tier { margin-top: 8px; } .board .cell::before { content: attr(data-role); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; } }
+.mc .stats { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; padding-left: 34px; }
 .mc .ours { color: var(--accent); }
 .ranks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 14px; }
 .ranks ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; counter-reset: r; }
@@ -240,7 +275,7 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .goal .bar i { background: var(--accent); }
 .quote { font-size: .85rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; margin: 0; }
 .foot { font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
-.note { font-size: .82rem; color: var(--muted); }
+.note { font-size: .86rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .panel, .tile { transition: border-color .15s; } }
 /* Replays */
 .drop { display: grid; gap: 4px; place-items: center; text-align: center; padding: 28px 16px; border: 2px dashed var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
@@ -349,6 +384,9 @@ tr.clickable td:nth-child(6) .mono { margin-right: 3px; }
 details.panel > summary { cursor: pointer; }
 details.panel[open] > summary { margin-bottom: 6px; }
 .web-block { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+details.add > summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .9rem; list-style: none; }
+details.add > summary::-webkit-details-marker { display: none; }
+details.add[open] > summary { margin-bottom: 8px; }
 .web-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .88rem; }
 .web-notes li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .avail.editing .c { border: 0; cursor: pointer; }
@@ -388,16 +426,12 @@ body:not(.locked) #gate { display: none; }
       <div><b>Solari eSports</b><span>Centro del equipo</span></div>
     </div>
     <nav class="nav" aria-label="Secciones">
-      <a href="#inicio">Inicio</a>
-      <a href="#partidos">Partidos</a>
-      <a href="#rivales">Rivales</a>
-      <a href="#tier">Tier LKK</a>
-      <a href="#campeones">Campeones</a>
-      <a href="#meta">Meta y pool</a>
-      <a href="#jugadores">Jugadores</a>
-      <a href="#soloq">SoloQ</a>
-      <a href="#disponibilidad">Disponibilidad</a>
-      <a href="#replays">Replays</a>
+      <a href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></a>
+      <a href="#partidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l8 8M20 4l-8 8M6 14l-2 2 4 4 2-2M18 14l2 2-4 4-2-2M4 4h3M4 4v3M20 4h-3M20 4v3"/></svg><span>Partidos</span></a>
+      <a href="#rivales"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Rivales</span></a>
+      <a href="#jugadores"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.2 1.8 4.6 4.5"/></svg><span>Jugadores</span></a>
+      <a href="#campeones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6L12 16.2 6.6 19.3l1.3-6L3.3 9.2l6.1-.6z"/></svg><span data-short="Champs">Campeones</span></a>
+      <a href="#disponibilidad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8.5 15l2 2 4-4"/></svg><span data-short="Dispo">Disponibilidad</span></a>
     </nav>
   </div>
 </header>
@@ -471,6 +505,7 @@ const state = {
   type: 'all', q: '',
   champSrc: 'scrims', role: 'ALL', sort: 'g', dir: -1, bansAll: false,
   tRole: 'ALL', tSort: 'kda', tDir: -1,
+  sub: '', calOff: 0, picksAll: false, ptAll: false,
 };
 
 /* ---------------- INICIO ---------------- */
@@ -505,10 +540,11 @@ function renderHome() {
     ${wdlBar(o)}
     <div class="note num">Mapas ${o.mw}-${o.ml} · ${o.mwr}%${extra}</div></div>`;
 
-  const lkkTables = Object.entries(LKK).map(([g, rows]) => `<div class="scroll"><table><caption class="eyebrow" style="text-align:left; padding-bottom:6px">${g}</caption>
-    <thead><tr><th>Equipo</th><th class="r">Jugadas</th><th class="r">Ganadas</th><th class="r">%</th></tr></thead><tbody>
-    ${rows.map(([t, gp, w, mark]) => `<tr class="${t === TEAM ? 'us' : ''}"><td>${esc(t)}${mark ? ` <span class="muted" title="Marcado con * en el Excel">*</span>` : ''}</td><td class="r">${gp}</td><td class="r">${w}</td><td class="r">${pct(w, gp)}%</td></tr>`).join('')}
-    </tbody></table></div>`).join('');
+  // Clasificación de cada grupo: por % de victorias y, a igualdad, por victorias
+  const lkkTables = Object.entries(LKK).map(([g, rows]) => `<table class="standings"><caption class="eyebrow" style="text-align:left; padding-bottom:6px">${g}</caption>
+    <thead><tr><th>Equipo</th><th class="r">Ganadas</th><th class="r">%</th></tr></thead><tbody>
+    ${[...rows].sort((a, b) => (b[2] / (b[1] || 1)) - (a[2] / (a[1] || 1)) || b[2] - a[2]).map(([t, gp, w]) => `<tr class="${t === TEAM ? 'us' : ''}"><td class="team">${esc(t)}</td><td class="r num">${w}/${gp}</td><td class="r num">${gp ? pct(w, gp) + '%' : '—'}</td></tr>`).join('')}
+    </tbody></table>`).join('');
 
   const ace = [
     ...SERIES.filter(s => s.comp === 'ACE').map(s => ({ date: s.d, rival: s.r, s })),
@@ -520,15 +556,21 @@ function renderHome() {
   return `<div class="head"><div><span class="eyebrow">Hoy es ${esc(fmtLong(isoOf(TODAY)))}</span><h1>Cómo vamos</h1></div></div>
   ${nextHtml}${pendingHtml}
   <div class="tiles">${tile('Total', all)}${tile('Competición · LKK y ACE', comp)}${tile('Scrims', scr)}
-    <div class="tile"><span class="eyebrow">Últimas 10 series</span><div class="form" style="margin-top:6px">${last10.map(s => `<span title="${esc(fmtShort(s.d))} · ${esc(s.r)} ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div>
+    <div class="tile form-tile"><span class="eyebrow">Últimas 10 series</span><div class="form" style="margin-top:6px">${last10.map(s => `<span title="${esc(fmtShort(s.d))} · ${esc(s.r)} ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div>
       <div class="note">La más reciente, a la derecha. ${last10.filter(s => res(s) === 'W').length} victorias de 10.</div></div>
   </div>
   <div class="grid g2">
-    <section class="panel"><div class="panel-head"><h2>LKK · fase de grupos</h2><span class="note">Partidas jugadas y ganadas</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px">${lkkTables}</div></section>
-    <section class="panel"><div class="panel-head"><h2>ACE</h2><span class="note">Vuestros partidos de ACE</span></div><div class="scroll"><table><tbody>${aceRows}</tbody></table></div>
-      <p class="note">La pestaña ACE tiene columnas para lado, rival contactado, fecha confirmada y fecha máxima, ahora vacías. En la web serían campos de cada partido.</p></section>
+    <section class="panel"><div class="panel-head"><h2>LKK · fase de grupos</h2><span class="note">Partidas ganadas</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:16px">${lkkTables}</div></section>
+    <section class="panel"><div class="panel-head"><h2>ACE</h2></div><div class="scroll"><table><tbody>${aceRows}</tbody></table></div></section>
   </div>
-  <section class="panel"><div class="panel-head"><h2>Diciembre 2026</h2><div class="legend"><span><i style="background:var(--accent)"></i>Oficial</span><span><i style="background:var(--surface)"></i>Scrim / entreno</span><span><i style="background:var(--loss-soft)"></i>No podemos</span></div></div>${renderCalendar(2026, 11)}</section>`;
+  ${calendarPanel()}`;
+}
+// Calendario del mes actual, con flechas para ir a otros meses
+function calendarPanel() {
+  const m = new Date(TODAY.getFullYear(), TODAY.getMonth() + state.calOff, 1);
+  const title = MON_LONG[m.getMonth()].replace(/^./, c => c.toUpperCase()) + ' ' + m.getFullYear();
+  return `<section class="panel"><div class="panel-head"><div class="cal-nav"><button class="ghost" data-act="cal" data-v="-1" aria-label="Mes anterior">‹</button><h2>${title}</h2><button class="ghost" data-act="cal" data-v="1" aria-label="Mes siguiente">›</button>${state.calOff ? `<button class="linkish" data-act="cal" data-v="${-state.calOff}">Hoy</button>` : ''}</div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Oficial</span><span><i style="background:var(--surface); border:1px solid var(--line)"></i>Scrim / entreno</span><span><i style="background:var(--loss-soft)"></i>No podemos</span></div></div>${renderCalendar(m.getFullYear(), m.getMonth())}</section>`;
 }
 function isoOf(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
@@ -556,11 +598,14 @@ function filteredSeries() {
   return SERIES.filter(s => (state.type === 'all' || (state.type === 'comp' ? s.comp : !s.comp)) && (!q || norm(s.r).includes(q) || norm(s.comp || '').includes(q)));
 }
 function renderMatches() {
+  const [sub, tabs] = subnav('partidos', [['series', `Series <small>${SERIES.length}</small>`], ['replays', `Replays <small>${savedGames().length}</small>`]]);
+  const head = `<div class="head"><h1>Partidos</h1></div>${tabs}`;
+  if (sub === 'replays') return head + renderReplays();
   const seg = [['all', 'Todos'], ['comp', 'Competición'], ['scrim', 'Scrims']].map(([k, l]) => `<button data-act="type" data-v="${k}" aria-pressed="${state.type === k}">${l}</button>`).join('');
-  return `<div class="head"><div><span class="eyebrow">${SERIES.length} series desde septiembre</span><h1>Partidos</h1></div>
+  return `${head}
     <div class="controls"><div class="seg" role="group" aria-label="Tipo">${seg}</div>
-    <input id="q" class="search" type="search" placeholder="Buscar rival o competición" value="${esc(state.q)}" aria-label="Buscar rival"></div></div>
-    <details class="panel"><summary><b>Apuntar una serie</b> <span class="note">Se guarda en la pestaña «${WEB_TAB}». Si luego el coach la apunta en el Calendario, manda la suya.</span></summary>${resultForm()}</details>
+    <input id="q" class="search" type="search" placeholder="Buscar rival o competición" value="${esc(state.q)}" aria-label="Buscar rival"></div>
+    ${BRIDGE ? `<details class="panel"><summary><b>Apuntar una serie</b></summary>${resultForm()}</details>` : ''}
     <section class="panel" id="mlist">${matchList()}</section>`;
 }
 function matchList() {
@@ -570,18 +615,14 @@ function matchList() {
   let month = '', rows = '';
   for (const s of list) {
     const d = parse(s.d), mk = `${MON_LONG[d.getMonth()]} ${d.getFullYear()}`;
-    if (mk !== month) { month = mk; rows += `<tr class="month-row"><td colspan="5">${mk}</td></tr>`; }
-    const flags = [s.comp ? `<span class="chip comp">${s.comp}</span>` : '',
-      s.note ? `<span class="chip warn" title="Tal cual en el Excel">${esc(s.note)}</span>` : '',
-      s.origDate ? `<span class="chip" title="En el Excel pone ${esc(s.origDate)}">fecha corregida</span>` : '',
-      s.origName ? `<span class="chip" title="En el Excel pone ${esc(s.origName)}">nombre unificado</span>` : '',
-      s.web ? webBadge(s.web) + rmWeb(s.web) : ''].join(' ');
-    rows += `<tr><td class="num" style="white-space:nowrap">${esc(fmtShort(s.d))}</td>
-      <td><button class="linkbtn" data-act="rival" data-name="${esc(s.r)}">${esc(s.r)}</button> <span class="cc">${s.c}</span> ${flags}</td>
-      <td class="muted">${s.f}</td><td class="r"><span class="score num">${s.us}-${s.them}</span></td><td class="r">${pill(res(s))}</td></tr>`;
+    if (mk !== month) { month = mk; rows += `<tr class="month-row"><td colspan="4">${mk}</td></tr>`; }
+    const flags = [s.comp ? `<span class="chip comp">${s.comp}</span>` : '', s.web ? webBadge(s.web) + rmWeb(s.web) : ''].join(' ');
+    rows += `<tr${s.note ? ` title="${esc(s.note)}"` : ''}><td class="num" style="white-space:nowrap">${esc(fmtShort(s.d))}</td>
+      <td><button class="linkbtn" data-act="rival" data-name="${esc(s.r)}">${esc(s.r)}</button> <span class="cc hide-sm">${s.c}</span> ${flags}</td>
+      <td class="muted hide-sm">${s.f}</td><td class="r" style="white-space:nowrap"><span class="score num">${s.us}-${s.them}</span> ${pill(res(s))}</td></tr>`;
   }
   return `<div class="panel-head"><h2>${list.length} series</h2><div class="wdl num"><span><b>${o.W}</b> V</span><span><b>${o.D}</b> E</span><span><b>${o.L}</b> D</span><span>Mapas <b>${o.mw}-${o.ml}</b> (${o.mwr}%)</span></div></div>
-    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Formato</th><th class="r">Resultado</th><th class="r"></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th class="hide-sm">Formato</th><th class="r">Resultado</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /* ---------------- RIVALES ---------------- */
@@ -591,34 +632,40 @@ function renderRivals() {
   const rows = [...map.entries()].map(([r, l]) => ({ r, c: l[0].c, o: summarize(l), last: l.map(s => s.d).sort().pop(), comp: [...new Set(l.map(s => s.comp).filter(Boolean))] }))
     .sort((a, b) => b.o.n - a.o.n || b.last.localeCompare(a.last));
   const table = rows.map(x => `<tr><td><button class="linkbtn" data-act="rival" data-name="${esc(x.r)}">${esc(x.r)}</button> <span class="cc">${x.c}</span> ${x.comp.map(c => `<span class="chip comp">${c}</span>`).join(' ')}</td>
-    <td class="r">${x.o.n}</td><td class="r num">${x.o.W}-${x.o.D}-${x.o.L}</td><td class="r num">${x.o.mw}-${x.o.ml}</td><td>${wrCell(x.o.mw, x.o.mw + x.o.ml)}</td><td class="num muted" style="white-space:nowrap">${esc(fmtShort(x.last))}</td></tr>`).join('');
+    <td class="r">${x.o.n}</td><td class="r num">${x.o.W}-${x.o.D}-${x.o.L}</td><td class="r num hide-sm">${x.o.mw}-${x.o.ml}</td><td>${wrCell(x.o.mw, x.o.mw + x.o.ml)}</td><td class="num muted hide-sm" style="white-space:nowrap">${esc(fmtShort(x.last))}</td></tr>`).join('');
 
-  const cards = [...SCOUT].sort((a, b) => b.date.localeCompare(a.date)).map(t => {
+  // Primero la ficha del próximo rival; luego, de la más reciente a la más antigua. Solo la primera va abierta.
+  const next = EVENTS.filter(e => e.kind === 'match' && parse(e.date) >= TODAY && !played(e)).sort(byDate)[0];
+  const isNext = t => next && norm(t.name) === norm(next.rival);
+  const sorted = [...SCOUT].sort((a, b) => isNext(b) - isNext(a) || b.date.localeCompare(a.date));
+  const noCard = next && !SCOUT.some(isNext) ? `<div class="alert"><b>Próximo rival: ${esc(next.rival)}</b> (${esc(fmtShort(next.date))}). Aún no tiene ficha de scouting${BRIDGE ? '; podéis ir dejando apuntes abajo, en «Apuntes de otros rivales».' : '.'}</div>` : '';
+  const cards = sorted.map((t, i) => {
     const hist = h2h(t.name);
     const max = Math.max(1, ...t.players.flatMap(p => p.main.map(m => m[1])));
-    return `<section class="panel scout" id="scout-${norm(t.name)}">
-      <div class="scout-head"><div style="display:grid; gap:4px"><span class="eyebrow">${esc(t.ctx)} · ${esc(fmtShort(t.date))} ${esc(t.time)}</span><h2>${esc(t.name)}</h2></div>
-        <div class="form">${hist.length ? hist.map(s => `<span title="${esc(fmtShort(s.d))}">${pill(res(s))}</span>`).join('') : '<span class="chip">Sin historial con nosotros</span>'}</div></div>
+    return `<details class="panel scout" id="scout-${norm(t.name)}"${i === 0 ? ' open' : ''}>
+      <summary class="scout-head"><div style="display:grid; gap:4px"><span class="eyebrow">${isNext(t) ? '<b style="color:var(--accent)">Próximo rival</b> · ' : ''}${esc(t.ctx)} · ${esc(fmtShort(t.date))} ${esc(t.time)}</span><h2>${esc(t.name)}</h2></div>
+        <div class="form">${hist.length ? hist.map(s => `<span title="${esc(fmtShort(s.d))}">${pill(res(s))}</span>`).join('') : '<span class="chip">Sin historial con nosotros</span>'}</div></summary>
       <div class="kv"><div><span>Elo medio</span>${esc(t.elo)}</div><div><span>Bans</span>${t.bans.map(esc).join(', ')}</div><div><span>Otros apuntes</span>${t.notes.map(esc).join(', ')}</div>
         ${t.results.length ? `<div><span>Sus resultados</span>${t.results.map(r => `${esc(r[0])} ${esc(r[1])} vs ${esc(r[2])}`).join(' · ')}</div>` : ''}
         ${hist.length ? `<div><span>Contra nosotros</span>${hist.map(s => `${s.us}-${s.them} (${esc(fmtShort(s.d))}${s.comp ? ', ' + s.comp : ''})`).join(' · ')}</div>` : ''}</div>
       <div class="lanes">${t.players.map(p => `<div class="lane"><div class="who"><b>${ROLES[p.role]}</b><small>${esc(p.rank)}</small>${p.ign ? `<small>${esc(p.ign)}</small>` : ''}</div>
         <div class="mains">${p.main.length ? p.main.map(([c, n]) => `<div class="main">${champ(c)}<div class="bar"><i style="width:${n / max * 100}%"></i></div><span class="num r muted">${n}</span></div>`).join('') : '<span class="muted" style="font-size:.85rem">Sin campeones apuntados como «más jugados»</span>'}
-        <div class="also">También: ${p.more.map(esc).join(', ')}</div></div></div>`).join('')}</div>
-      <p class="note">Las cifras son partidas con cada campeón, como en la ficha del Excel.</p>
+        ${(() => { const more = [...new Set(p.more)].filter(c => !p.main.some(m => norm(m[0]) === norm(c))); return more.length ? `<div class="also">También: ${more.map(esc).join(', ')}</div>` : ''; })()}</div></div>`).join('')}</div>
       ${scoutWebBlock(t)}
-    </section>`;
+    </details>`;
   }).join('');
 
-  return `<div class="head"><div><span class="eyebrow">${rows.length} equipos distintos</span><h1>Rivales</h1></div></div>
-    <div class="grid g2">${cards}</div>
+  return `<div class="head"><div><span class="eyebrow">${SCOUT.length} fichas de scouting · ${rows.length} equipos contra los que hemos jugado</span><h1>Rivales</h1></div></div>
+    ${noCard}<div class="grid g2">${cards}</div>
     ${otherScoutPanel()}${champList()}
     <section class="panel"><div class="panel-head"><h2>Contra quién hemos jugado</h2><span class="note">Pulsa un equipo para ver sus series</span></div>
-      <div class="scroll"><table><thead><tr><th>Equipo</th><th class="r">Series</th><th class="r">V-E-D</th><th class="r">Mapas</th><th>% mapas</th><th>Último</th></tr></thead><tbody>${table}</tbody></table></div></section>`;
+      <div class="scroll"><table><thead><tr><th>Equipo</th><th class="r">Series</th><th class="r">V-E-D</th><th class="r hide-sm">Mapas</th><th>% mapas</th><th class="hide-sm">Último</th></tr></thead><tbody>${table}</tbody></table></div></section>`;
 }
 
 /* ---------------- CAMPEONES ---------------- */
 function renderChamps() {
+  const [sub, tabs] = subnav('campeones', [['nuestros', 'Nuestros campeones'], ['meta', 'Meta']]);
+  if (sub === 'meta') return `<div class="head"><h1>Campeones</h1></div>${tabs}${renderMeta()}`;
   const src = state.champSrc;
   const seg = [['scrims', `Scrims · ${MAPS_PLAYED.scrims} mapas`], ['liga', `Competición · ${MAPS_PLAYED.liga} mapas`]].map(([k, l]) => `<button data-act="src" data-v="${k}" aria-pressed="${src === k}">${l}</button>`).join('');
   const roles = [['ALL', 'Todos'], ...Object.entries(ROLES)].map(([k, l]) => `<button data-act="role" data-v="${k}" aria-pressed="${state.role === k}">${l}</button>`).join('');
@@ -627,7 +674,9 @@ function renderChamps() {
   const k = state.sort, dir = state.dir;
   rows.sort((a, b) => (typeof a[k] === 'string' ? a[k].localeCompare(b[k]) : a[k] - b[k]) * dir || b.g - a.g);
   const th = (key, label, cls = '') => `<th class="${cls}"><button data-act="sort" data-v="${key}" ${state.sort === key ? `aria-sort="${dir < 0 ? 'descending' : 'ascending'}"` : ''}>${label}</button></th>`;
-  const body = rows.map(x => `<tr><td>${champ(x.n)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.g}</td><td class="r">${x.w}</td><td class="r">${x.l}</td><td>${wrCell(x.w, x.g)}</td></tr>`).join('');
+  const total0 = rows.length;
+  if (!state.picksAll) rows = rows.slice(0, 15);
+  const body = rows.map(x => `<tr><td>${champ(x.n)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.g}</td><td class="r hide-sm">${x.w}</td><td class="r hide-sm">${x.l}</td><td>${wrCell(x.w, x.g)}</td></tr>`).join('');
 
   const bans = BANS[src], total = MAPS_PLAYED[src];
   const shown = state.bansAll ? bans : bans.slice(0, 12);
@@ -636,75 +685,82 @@ function renderChamps() {
   const ptRoles = state.role === 'ALL' ? Object.keys(PICKTYPE) : [state.role];
   const ptRows = ptRoles.flatMap(r => PICKTYPE[r].map(([n, bg, bw, cg, cw]) => ({ n, r, bg, bw, cg, cw }))).sort((a, b) => (b.bg + b.cg) - (a.bg + a.cg));
   const ptCell = (w, g) => g ? `<span class="${rateClass(w, g)}">${pct(w, g)}%</span> <span class="muted">de ${g}</span>` : '<span class="muted">—</span>';
-  const ptBody = ptRows.map(x => `<tr><td>${champ(x.n)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.bg + x.cg}</td><td class="r">${ptCell(x.bw, x.bg)}</td><td class="r">${ptCell(x.cw, x.cg)}</td></tr>`).join('');
+  const ptTotal = ptRows.length;
+  const ptBody = (state.ptAll ? ptRows : ptRows.slice(0, 15)).map(x => `<tr><td>${champ(x.n)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.bg + x.cg}</td><td class="r">${ptCell(x.bw, x.bg)}</td><td class="r">${ptCell(x.cw, x.cg)}</td></tr>`).join('');
 
-  return `<div class="head"><div><span class="eyebrow">Lo que jugamos y lo que nos quitan</span><h1>Campeones</h1></div>
-    <div class="controls"><div class="seg" role="group" aria-label="Origen">${seg}</div><div class="seg" role="group" aria-label="Rol">${roles}</div></div></div>
+  return `<div class="head"><h1>Campeones</h1></div>${tabs}
+    <div class="controls"><div class="seg" role="group" aria-label="Origen">${seg}</div><div class="seg" role="group" aria-label="Rol">${roles}</div></div>
     <div class="grid g2">
-      <section class="panel"><div class="panel-head"><h2>Nuestros picks</h2><span class="note">${rows.length} campeones · pulsa una columna para ordenar</span></div>
-        <div class="scroll"><table><thead><tr>${th('n', 'Campeón')}${th('r', 'Rol')}${th('g', 'Jugadas', 'r')}${th('w', 'V', 'r')}${th('l', 'D', 'r')}${th('wr', 'Victorias')}</tr></thead><tbody>${body || '<tr><td colspan="6" class="muted">Sin partidas en este rol.</td></tr>'}</tbody></table></div></section>
+      <section class="panel"><div class="panel-head"><h2>Nuestros picks</h2><span class="note">${total0} campeones · pulsa una columna para ordenar</span></div>
+        <div class="scroll"><table><thead><tr>${th('n', 'Campeón')}${th('r', 'Rol')}${th('g', 'Jugadas', 'r')}${th('w', 'V', 'r hide-sm')}${th('l', 'D', 'r hide-sm')}${th('wr', 'Victorias')}</tr></thead><tbody>${body || '<tr><td colspan="6" class="muted">Sin partidas en este rol.</td></tr>'}</tbody></table></div>
+        ${total0 > 15 ? `<button class="ghost" data-act="picks" style="justify-self:start">${state.picksAll ? 'Ver solo los 15 primeros' : `Ver los ${total0}`}</button>` : ''}</section>
       <section class="panel"><div class="panel-head"><h2>Bans que nos hacen</h2><span class="note">Veces y % de los ${total} mapas</span></div>
         <div class="bans">${banHtml}</div>
         ${bans.length > 12 ? `<button class="ghost" data-act="bans">${state.bansAll ? 'Ver solo los 12 primeros' : `Ver los ${bans.length}`}</button>` : ''}</section>
     </div>
-    <section class="panel"><div class="panel-head"><h2>Blind pick o counter pick</h2><span class="note">Competición y scrims juntos (${MAPS_PLAYED.scrims + MAPS_PLAYED.liga} mapas). Verde: 70% o más · rojo: 40% o menos · gris: menos de 3 partidas</span></div>
+    <section class="panel"><div class="panel-head"><h2>Blind pick o counter pick</h2><span class="note">Competición y scrims juntos · <span class="cell-good">70% o más</span> · <span class="cell-bad">40% o menos</span> · en gris, menos de 3 partidas</span></div>
       <div class="scroll"><table><thead><tr><th>Campeón</th><th>Rol</th><th class="r">Jugadas</th><th class="r">En blind</th><th class="r">En counter</th></tr></thead><tbody>${ptBody}</tbody></table></div>
-      <p class="note">Los campeones jugados una sola vez están agrupados en el Excel y no salen aquí.</p></section>`;
+      ${ptTotal > 15 ? `<button class="ghost" data-act="ptall" style="justify-self:start">${state.ptAll ? "Ver solo los 15 más jugados" : `Ver los ${ptTotal}`}</button>` : ""}</section>`;
 }
 
 /* ---------------- JUGADORES ---------------- */
 function renderPlayers() {
+  const [sub, tabs] = subnav('jugadores', [['fichas', 'Fichas'], ['lkk', 'LKK'], ['soloq', 'SoloQ']]);
+  const top = `<div class="head"><h1>Jugadores</h1></div>${tabs}`;
+  if (sub === 'lkk') return top + renderTier();
+  if (sub === 'soloq') return top + renderSoloq();
   const chips = (list, cls) => list.length ? `<div class="chips">${list.map(c => `${cchip(c, cls)}`).join('')}</div>` : '<span class="muted" style="font-size:.85rem">Nada apuntado</span>';
   const cards = PLAYERS.map(p => {
     const g = p.bp[0] + p.cp[0];
-    return `<section class="panel pcard"><div class="pcard-head"><div class="badge">${p.role}</div><div><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]} · ${p.unique} campeones distintos en ${g} mapas</span></div></div>
+    return `<section class="panel pcard"><div class="pcard-head"><div class="badge">${p.role}</div><div><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]}${p.lkk && norm(p.lkk) !== norm(p.name) ? ` · en la LKK, ${esc(p.lkk)}` : ''} · ${p.unique} campeones en ${g} mapas</span></div></div>
       <div class="split"><div><span class="eyebrow">En blind</span><b class="num">${pct(p.bp[1], p.bp[0])}%</b><span class="note num">${p.bp[1]} de ${p.bp[0]} · ${pct(p.bp[0], g)}% de sus mapas</span></div>
         <div><span class="eyebrow">En counter</span><b class="num">${pct(p.cp[1], p.cp[0])}%</b><span class="note num">${p.cp[1]} de ${p.cp[0]} · ${pct(p.cp[0], g)}% de sus mapas</span></div></div>
       <div style="display:grid; gap:6px"><span class="eyebrow">Mejores en blind</span>${chips(p.bestBP, 'good')}</div>
       <div style="display:grid; gap:6px"><span class="eyebrow">Mejores en counter</span>${chips(p.bestCP, 'good')}</div>
       ${p.avoidBP.length || p.avoidCP.length ? `<div style="display:grid; gap:6px"><span class="eyebrow">Mejor evitar</span>${chips([...p.avoidBP.map(c => c + ' en blind'), ...p.avoidCP.map(c => c + ' en counter')], 'bad')}</div>` : ''}
-      ${(() => { const t = TIER.find(x => x[1] === p.lkk); return t ? `<div class="note">En la LKK${p.guess ? ` (como ${esc(p.lkk)}, supuesto por el rol)` : ''}: KDA <b>${t[7].toFixed(2)}</b> · KP ${Math.round(t[8])}% · ${Math.round(t[10])} daño/min · ${t[2]} mapas</div>` : ''; })()}
+      ${(() => { const t = TIER.find(x => x[1] === p.lkk); return t ? `<div class="note">En la LKK: KDA <b>${t[7].toFixed(2)}</b> · KP ${Math.round(t[8])}% · ${Math.round(t[10])} daño/min · ${t[2]} mapas</div>` : ''; })()}
     </section>`;
   }).join('');
 
-  const head = KARKUP.teamKills.map((k, i) => `<th class="r">Mapa ${i + 1}<br><span style="text-transform:none; letter-spacing:0; font-weight:500">${k} kills</span></th>`).join('');
+  return `${top}
+    <p class="note" style="margin:0">Liga y scrims: ${MAPS_PLAYED.scrims + MAPS_PLAYED.liga} mapas</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); align-items:start">${cards}</div>`;
+}
+// Cada mapa de la LKK con el K/M/A de cada uno
+function karkupPanel() {
+  const cols = KARKUP.teamKills.map((k, i) => `<th class="r">Mapa ${i + 1}<br><span style="text-transform:none; letter-spacing:0; font-weight:500">${k} kills</span></th>`).join('');
   const rowsK = KARKUP.players.map(([name, role, games]) => {
     const s = games.filter(Boolean).reduce((o, g) => { o.k += g[0]; o.d += g[1]; o.a += g[2]; o.min += g[4]; o.dmg += g[6]; o.vis += g[8]; return o; }, { k: 0, d: 0, a: 0, min: 0, dmg: 0, vis: 0 });
     const kda = s.d ? (s.k + s.a) / s.d : s.k + s.a;
     return `<tr><td><b>${esc(name)}</b></td><td class="role">${ROLES[role]}</td>${games.map(g => g ? `<td class="r" title="KP ${g[3]}% · ${g[5]} CS · ${g[6]} de daño · visión ${g[8]}">${g[0]}/${g[1]}/${g[2]}</td>` : '<td class="r muted">—</td>').join('')}
       <td class="r"><b>${kda.toFixed(2)}</b></td><td class="r">${Math.round(s.dmg / s.min)}</td><td class="r">${(s.vis / s.min).toFixed(2)}</td></tr>`;
   }).join('');
-
-  return `<div class="head"><div><span class="eyebrow">Hoja «Matchups»: liga y scrims, ${MAPS_PLAYED.scrims + MAPS_PLAYED.liga} mapas</span><h1>Jugadores</h1></div></div>
-    <div class="grid g3">${cards}</div>
-    <section class="panel"><div class="panel-head"><h2>LKK mapa a mapa</h2><span class="note">Hoja «Karkup». K/M/A de cada mapa; pasa el ratón por encima para ver KP, CS y daño</span></div>
-      <div class="scroll"><table><thead><tr><th>Jugador</th><th>Rol</th>${head}<th class="r">KDA</th><th class="r">Daño/min</th><th class="r">Visión/min</th></tr></thead><tbody>${rowsK}</tbody></table></div>
-      <p class="note">Karkup tiene este mismo bloque para cada equipo de la LKK; de ahí salen las medias de la pestaña Tier LKK.</p></section>`;
+  return `<section class="panel"><div class="panel-head"><h2>LKK mapa a mapa</h2><span class="note">K/M/A de cada mapa · pasa el ratón por encima para ver KP, CS y daño</span></div>
+      <div class="scroll"><table><thead><tr><th>Jugador</th><th>Rol</th>${cols}<th class="r">KDA</th><th class="r">Daño/min</th><th class="r">Visión/min</th></tr></thead><tbody>${rowsK}</tbody></table></div></section>`;
 }
 
 /* ---------------- TIER LKK ---------------- */
 const fmt1 = n => Number.isInteger(n) ? n : n.toFixed(1);
 function renderTier() {
   const roles = [['ALL', 'Todos'], ...Object.entries(ROLES)].map(([k, l]) => `<button data-act="trole" data-v="${k}" aria-pressed="${state.tRole === k}">${l}</button>`).join('');
-  const cols = [['p', 'Jugador'], ['team', 'Equipo'], ['r', 'Rol'], ['m', 'Mapas', 'r'], ['kda', 'KDA', 'r'], ['kp', 'KP', 'r'], ['cs', 'CS/min', 'r'], ['dmg', 'Daño/min', 'r'], ['gold', 'Oro/min', 'r'], ['vis', 'Visión/min', 'r']];
+  const cols = [['p', 'Jugador'], ['team', 'Equipo'], ['r', 'Rol', 'hide-sm'], ['m', 'Mapas', 'r hide-sm'], ['kda', 'KDA', 'r'], ['kp', 'KP', 'r'], ['cs', 'CS/min', 'r hide-sm'], ['dmg', 'Daño/min', 'r'], ['gold', 'Oro/min', 'r hide-sm'], ['vis', 'Visión/min', 'r hide-sm']];
   const all = TIER.map(([team, p, m, r, k, d, a, kda, kp, cs, dmg, gold, vis]) => ({ team, p, m, r, k, d, a, kda, kp, cs, dmg, gold, vis }));
   const rows = all.filter(x => state.tRole === 'ALL' || x.r === state.tRole);
   const key = state.tSort, dir = state.tDir;
   rows.sort((a, b) => (typeof a[key] === 'string' ? a[key].localeCompare(b[key]) : a[key] - b[key]) * dir);
   const th = ([k, l, c = '']) => `<th class="${c}"><button data-act="tsort" data-v="${k}" ${state.tSort === k ? `aria-sort="${dir < 0 ? 'descending' : 'ascending'}"` : ''}>${l}</button></th>`;
-  const body = rows.map((x, i) => `<tr class="${x.team === TEAM ? 'us' : ''}"><td style="white-space:nowrap"><span class="muted num" style="display:inline-block; width:24px">${i + 1}</span>${esc(x.p)}</td><td style="white-space:nowrap">${esc(x.team)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.m}</td>
-    <td class="r" style="white-space:nowrap"><b>${x.kda.toFixed(2)}</b> <span class="muted">${fmt1(x.k)}/${fmt1(x.d)}/${fmt1(x.a)}</span></td><td class="r">${Math.round(x.kp)}%</td><td class="r">${x.cs.toFixed(2)}</td><td class="r">${Math.round(x.dmg)}</td><td class="r">${Math.round(x.gold)}</td><td class="r">${x.vis.toFixed(2)}</td></tr>`).join('');
+  const body = rows.map((x, i) => `<tr class="${x.team === TEAM ? 'us' : ''}"><td style="white-space:nowrap"><span class="muted num" style="display:inline-block; width:24px">${i + 1}</span>${esc(x.p)}</td><td style="white-space:nowrap">${esc(x.team)}</td><td class="role hide-sm">${ROLES[x.r]}</td><td class="r hide-sm">${x.m}</td>
+    <td class="r" style="white-space:nowrap"><b>${x.kda.toFixed(2)}</b> <span class="muted">${fmt1(x.k)}/${fmt1(x.d)}/${fmt1(x.a)}</span></td><td class="r">${Math.round(x.kp)}%</td><td class="r hide-sm">${x.cs.toFixed(2)}</td><td class="r">${Math.round(x.dmg)}</td><td class="r hide-sm">${Math.round(x.gold)}</td><td class="r hide-sm">${x.vis.toFixed(2)}</td></tr>`).join('');
 
   const rankIn = (x, k) => { const same = all.filter(t => t.r === x.r); return `${1 + same.filter(t => t[k] > x[k]).length}.º de ${same.length}`; };
-  const tiles = ['Azazel', 'Nazck', 'Sumi', 'Choice', 'KB Sergi'].map(n => all.find(t => t.p === n)).filter(Boolean).map(x => `<div class="tile"><span class="eyebrow">${ROLES[x.r]}</span><b style="font-family:var(--font-display); font-size:1.1rem">${esc(x.p)}</b>
+  const tiles = PLAYERS.map(p => all.find(t => norm(t.p) === norm(p.lkk || p.name))).filter(Boolean).map(x => `<div class="tile"><span class="eyebrow">${ROLES[x.r]}</span><b style="font-family:var(--font-display); font-size:1.1rem">${esc(x.p)}</b>
     <div class="note num">KDA ${x.kda.toFixed(2)} · <b style="color:var(--fg)">${rankIn(x, 'kda')}</b></div><div class="note num">Daño/min ${Math.round(x.dmg)} · ${rankIn(x, 'dmg')}</div><div class="note num">KP ${Math.round(x.kp)}% · ${rankIn(x, 'kp')}</div></div>`).join('');
 
-  return `<div class="head"><div><span class="eyebrow">Hoja «Tier Players» · ${TIER.length} jugadores de la LKK</span><h1>Tier LKK</h1></div>
-    <div class="seg" role="group" aria-label="Rol">${roles}</div></div>
-    <div class="tiles">${tiles}</div>
-    <section class="panel"><div class="panel-head"><h2>Todos los jugadores</h2><span class="note">Medias por mapa · pulsa una columna para ordenar · en naranja, los vuestros</span></div>
-      <div class="scroll"><table><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>${body}</tbody></table></div>
-      <p class="note">«Mapas» es el número entre paréntesis que pone el Excel junto al nombre; sin número, los mapas que ha jugado su equipo.</p></section>`;
+  return `<div class="tiles">${tiles}</div>
+    ${karkupPanel()}
+    <section class="panel"><div class="panel-head"><h2>Comparativa con toda la LKK</h2><span class="note">${TIER.length} jugadores · medias por mapa · pulsa una columna para ordenar</span></div>
+      <div class="seg" role="group" aria-label="Rol" style="justify-self:start">${roles}</div>
+      <div class="scroll"><table><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>${body}</tbody></table></div></section>`;
 }
 
 /* ---------------- META Y POOL ---------------- */
@@ -712,25 +768,17 @@ function ourChamp(name) { let g = 0, w = 0; ['scrims', 'liga'].forEach(s => CHAM
 function renderMeta() {
   const R = Object.keys(ROLES);
   const header = '<div></div>' + R.map(r => `<div class="bh">${ROLES[r]}</div>`).join('');
-  const board = META.tiers.map(([tier, byRole]) => `<div class="tier">${tier}</div>` + R.map(r => `<div class="cell">${byRole[r].map(([n, pr, wr, tr]) => {
+  const board = META.tiers.map(([tier, byRole]) => `<div class="tier">${tier}</div>` + R.map(r => `<div class="cell" data-role="${ROLES[r]}">${byRole[r].map(([n, pr, wr, tr]) => {
     const o = ourChamp(n);
     return `<div class="mc">${champ(n)}<span class="stats">${pr}% presencia${tr ? ` <span class="tag ${tr}" title="${tr === 'up' ? 'Subiendo' : 'Bajando'}">${tr === 'up' ? '▲' : '▼'}</span>` : ''} · ${wr}% vict.${o ? `<br><span class="ours">Vosotros: ${o.g} mapas, ${pct(o.w, o.g)}%</span>` : ''}</span></div>`;
   }).join('') || '<span class="muted" style="font-size:.75rem">—</span>'}</div>`).join('')).join('');
   const blind = R.map(r => `<div><h3 style="margin-bottom:8px">${ROLES[r]}</h3><ol>${META.blind[r].map(([n, p]) => `<li>${champ(n)}<span class="num muted">${p}%</span></li>`).join('')}</ol></div>`).join('');
-  const lists = META.lists.map(([title, byRole]) => `<section class="panel"><div class="panel-head"><h2>${title}</h2><span class="note">«En alza» y «flojo» son los 🔥 y 💩 del Excel</span></div>
+  const lists = META.lists.map(([title, byRole]) => `<section class="panel"><div class="panel-head"><h2>${title}</h2></div>
     <div class="ranks">${R.map(r => `<div><h3 style="margin-bottom:8px">${ROLES[r]}</h3><ol>${byRole[r].map(x => { const n = x.replace(/[*!]$/, ''); const tag = x.endsWith('*') ? '<span class="tag hot">en alza</span>' : x.endsWith('!') ? '<span class="tag cold">flojo</span>' : '<span></span>'; return `<li>${champ(n)}${tag}</li>`; }).join('')}</ol></div>`).join('')}</div></section>`).join('');
-  const pool = '<div></div>' + R.map(r => `<div class="bh">${ROLES[r]}</div>`).join('') + ['SS', 'S', 'A', 'B'].map(t => `<div class="tier" style="justify-content:center">${t}</div>` + R.map(() => '<div class="cell">vacío</div>').join('')).join('');
-  const sugg = PLAYERS.map(p => `<div style="display:grid; gap:6px"><span class="eyebrow">${ROLES[p.role]} · ${esc(p.name)}</span><div class="chips">${p.bestBP.map(c => `${cchip(c, 'good')}`).join('')}</div></div>`).join('');
-
-  return `<div class="head"><div><span class="eyebrow">Hoja «Meta Comp» · ${esc(META.patch)}</span><h1>Meta y pool</h1></div></div>
-    <section class="panel"><div class="panel-head"><h2>Cómo está el meta</h2><span class="note">Presencia y % de victorias de la hoja; debajo, cómo os va a vosotros con ese campeón</span></div>
+  return `<section class="panel"><div class="panel-head"><h2>Cómo está el meta</h2><span class="note">${esc(META.patch)} · presencia y % de victorias; en naranja, cómo os va a vosotros</span></div>
       <div class="scroll"><div class="board">${header}${board}</div></div></section>
-    <section class="panel"><div class="panel-head"><h2>Blind picks más seguros</h2>${META.blindNote ? `<span class="note">En la hoja: ${esc(META.blindNote)}</span>` : ''}</div><div class="ranks">${blind}</div></section>
-    ${lists}
-    <section class="panel"><div class="panel-head"><h2>Champ pool del equipo</h2><span class="chip warn">Sin datos todavía</span></div>
-      <p class="note" style="margin:0">La pestaña Champ Pool tiene las fórmulas que pintan la imagen de cada campeón, pero ningún nombre escrito. Además apuntan a las imágenes del parche 12.17, donde no existen Ambessa, Aurora, Zaahen ni Yunara. En la web cada jugador colocaría aquí sus campeones.</p>
-      <div class="scroll"><div class="pool">${pool}</div></div>
-      <div style="display:grid; gap:10px"><h3>Para rellenarlo: lo que mejor os funciona en blind</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:14px">${sugg}</div><p class="note" style="margin:0">Sale de la hoja Matchups.</p></div></section>`;
+    <section class="panel"><div class="panel-head"><h2>Blind picks más seguros</h2>${META.blindNote ? `<span class="note">${esc(META.blindNote)}</span>` : ''}</div><div class="ranks">${blind}</div></section>
+    ${lists}`;
 }
 
 /* ---------------- SOLOQ ---------------- */
@@ -747,7 +795,7 @@ function renderSoloq() {
     const rows = p.games.map((g, i) => `<tr><td class="muted">${i + 1}</td><td>${champ(g[0])}${g[7] ? ` <span class="chip">${esc(g[7])}</span>` : ''}</td><td>${pill(g[1])}</td>
       <td class="r">${g.length > 2 ? `${g[2]}/${g[3]}/${g[4]}` : '<span class="muted">—</span>'}</td><td class="r">${g[5] != null && g[6] ? (g[5] / g[6]).toFixed(1) : '<span class="muted">—</span>'}</td>${hasVis ? `<td class="r">${g[8] ?? '—'}</td>` : ''}</tr>`).join('');
     return `<section class="panel sq"><div class="pcard-head"><div class="badge">${p.role}</div><div><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]}</span></div></div>
-      <div class="goal"><div class="panel-head"><span class="eyebrow">Objetivo de la semana</span><span class="num note"><b style="color:var(--fg)">${n}</b> de ${SOLOQ.target} partidas</span></div><div class="bar"><i style="width:${Math.min(100, n / SOLOQ.target * 100)}%"></i></div></div>
+      <div class="goal"><div class="panel-head"><span class="eyebrow">Objetivo</span><span class="num note"><b style="color:var(--fg)">${n}</b> de ${SOLOQ.target} partidas</span></div><div class="bar"><i style="width:${Math.min(100, n / SOLOQ.target * 100)}%"></i></div></div>
       <div class="split"><div><span class="eyebrow">Victorias</span><b class="num">${w}-${n - w}</b><span class="note">${pct(w, n)}%</span></div><div><span class="eyebrow">KDA · CS/min</span><b class="num">${kda}</b><span class="note num">${csm} CS/min</span></div></div>
       ${p.main.length ? `<div style="display:grid; gap:6px"><span class="eyebrow">Principales asignados</span><div class="chips">${p.main.map(c => `${cchip(c, 'good')}`).join('')}</div></div>
         <div style="display:grid; gap:6px"><span class="eyebrow">Counters</span><div class="chips">${p.counters.map(c => cchip(c)).join('')}</div></div>` : '<span class="note">Sin campeones asignados en la hoja.</span>'}
@@ -757,9 +805,8 @@ function renderSoloq() {
     </section>`;
   }).join('');
   const tot = SOLOQ.players.reduce((n, p) => n + p.games.length, 0);
-  return `<div class="head"><div><span class="eyebrow">Hoja «Soloq» · ${esc(SOLOQ.week)}</span><h1>SoloQ</h1></div><span class="note">${tot} partidas entre los cinco · objetivo ${SOLOQ.target} por cabeza</span></div>
-    <div class="grid g3">${cards}</div>
-    <p class="note">Con la API de Riot y el Riot ID de cada uno, estas partidas se apuntarían solas, con campeón, K/M/A, CS y visión.</p>`;
+  return `<div class="alert"><b>Datos de la ${esc(SOLOQ.week.replace(/^S/, 's'))}</b>, la última que hay apuntada en la hoja. ${tot} partidas entre los cinco; el objetivo es ${SOLOQ.target} por cabeza.</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); align-items:start">${cards}</div>`;
 }
 
 /* ---------------- DISPONIBILIDAD ---------------- */
@@ -773,28 +820,36 @@ function renderAvail() {
     for (let di = 0; di < 7; di++) {
       const yes = filled.filter(p => p[1][hi][di] === 'g').map(p => p[0]);
       const all = yes.length === filled.length;
-      team += `<div class="c ${all ? 'g' : yes.length ? 'x' : 'r'}" title="${esc(yes.join(', ') || 'Nadie')}">${yes.length}/${filled.length}</div>`;
+      team += `<div class="c ${all ? 'g' : yes.length ? 'p' : 'r'}" title="${esc(yes.join(', ') || 'Nadie')}">${yes.length}/${AVAIL.people.length}</div>`;
     }
   });
   const each = AVAIL.people.map(p => availCard(p, head)).join('');
   const missing = AVAIL.people.filter(p => !p[1]).map(p => p[0]);
   return `<div class="head"><div><span class="eyebrow">${esc(AVAIL.week)}</span><h1>Disponibilidad</h1></div>
-    <div class="legend"><span><i style="background:var(--win-soft)"></i>Puede</span><span><i style="background:var(--loss-soft)"></i>No puede</span><span><i style="background:var(--surface-2)"></i>Sin rellenar</span></div></div>
-    ${missing.length ? `<div class="alert"><b>Faltan por rellenar:</b> ${missing.map(esc).join(' y ')}. El cuadro del equipo cuenta solo a quien ha rellenado.</div>` : ''}
-    <section class="panel"><div class="panel-head"><h2>Cuándo podemos todos</h2><span class="note">En verde, las horas en que pueden los ${filled.length} que han rellenado</span></div><div class="avail" style="max-width:640px">${team}</div></section>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))">${each}</div>
-    <p class="note">En el Excel la disponibilidad se marca pintando las celdas de verde o rojo. Lo que cambiéis aquí se guarda aparte, en la pestaña «${WEB_TAB}», y manda sobre el color del Excel solo esta semana.</p>`;
+    <div class="legend"><span><i style="background:var(--win-soft)"></i>Pueden todos</span><span><i style="background:var(--accent-soft)"></i>Algunos</span><span><i style="background:var(--loss-soft)"></i>Nadie / no puede</span><span><i style="background:var(--surface-2)"></i>Sin rellenar</span></div></div>
+    ${missing.length ? `<div class="alert"><b>Faltan por rellenar:</b> ${missing.map(esc).join(' y ')}. Hasta entonces, el cuadro del equipo solo cuenta a los otros ${filled.length}.</div>` : ''}
+    <section class="panel"><div class="panel-head"><h2>Cuándo podemos todos</h2><span class="note">Cuántos pueden de los ${AVAIL.people.length} · en verde, pueden todos los que han rellenado</span></div><div class="avail" style="max-width:720px">${team}</div></section>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); align-items:start">${each}</div>`;
 }
 
 /* ---------------- router ---------------- */
 /*__REPLAYS__*/
 
-const VIEWS = { replays: renderReplays, inicio: renderHome, partidos: renderMatches, rivales: renderRivals, tier: renderTier, campeones: renderChamps, meta: renderMeta, jugadores: renderPlayers, soloq: renderSoloq, disponibilidad: renderAvail };
+const VIEWS = { inicio: renderHome, partidos: renderMatches, rivales: renderRivals, jugadores: renderPlayers, campeones: renderChamps, disponibilidad: renderAvail };
+// Direcciones antiguas (de cuando cada cosa tenía su pestaña), para que sigan funcionando
+const OLD = { tier: 'jugadores/lkk', soloq: 'jugadores/soloq', meta: 'campeones/meta', replays: 'partidos/replays' };
 function route() {
-  let r = location.hash.slice(1);
+  let [r, sub] = location.hash.slice(1).split('/');
+  if (OLD[r]) [r, sub] = OLD[r].split('/');
   if (!VIEWS[r]) r = 'inicio';
+  state.sub = sub || '';
   document.querySelectorAll('.nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + r ? 'page' : 'false'));
   document.getElementById('view').innerHTML = VIEWS[r]();
+}
+// Pestañas dentro de una sección: [clave, texto]; la primera es la de por defecto
+function subnav(top, items) {
+  const cur = items.some(([k]) => k === state.sub) ? state.sub : items[0][0];
+  return [cur, `<nav class="subnav" aria-label="Apartados">${items.map(([k, l]) => `<a href="#${top}/${k}" aria-current="${k === cur ? 'page' : 'false'}">${l}</a>`).join('')}</nav>`];
 }
 function rerender() { const y = window.scrollY; route(); window.scrollTo(0, y); }
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
@@ -805,6 +860,9 @@ document.addEventListener('click', e => {
   switch (t.dataset.act) {
     case 'go': location.hash = t.dataset.to; break;
     case 'rival': state.q = t.dataset.name; state.type = 'all'; if (location.hash === '#partidos') rerender(); else location.hash = 'partidos'; break;
+    case 'cal': state.calOff += +v; rerender(); break;
+    case 'picks': state.picksAll = !state.picksAll; rerender(); break;
+    case 'ptall': state.ptAll = !state.ptAll; rerender(); break;
     case 'type': state.type = v; rerender(); break;
     case 'clear': state.q = ''; state.type = 'all'; rerender(); break;
     case 'src': state.champSrc = v; state.bansAll = false; rerender(); break;

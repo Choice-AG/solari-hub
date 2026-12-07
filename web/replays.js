@@ -66,8 +66,12 @@ async function readReplay(file) {
       dragons: sumOf(mine, '_dragons'), barons: sumOf(mine, '_barons'), grubs: sumOf(mine, '_grubs'), heralds: sumOf(mine, '_heralds'),
     };
   }
-  const date = isoOf(new Date(file.lastModified));
-  const s = SERIES.find(x => x.d === date) || EVENTS.find(e => e.date === date && e.kind === 'match');
+  // Fecha: la del archivo; si se guardó de madrugada y la víspera hubo partido, es de la víspera
+  const saved = new Date(file.lastModified), day = isoOf(saved);
+  const eve = isoOf(new Date(saved.getFullYear(), saved.getMonth(), saved.getDate() - 1));
+  const onDay = d => SERIES.find(x => x.d === d) || EVENTS.find(e => e.date === d && e.kind === 'match');
+  const s = onDay(day) || (saved.getHours() < 8 ? onDay(eve) : null);
+  const date = s ? (s.d || s.date) : day;
   return {
     id: file.name.replace(/\.rofl$/i, ''), date, min: n0(meta.gameLength) / 60000,
     players, us, teams, rival: s ? (s.r || s.rival) : '', type: s?.comp || 'Scrim',
@@ -246,17 +250,16 @@ function renderReplays() {
   const perRows = [...per.values()].sort(byRole);
   const perMin = (v, m) => m ? String(fmt1(Math.round(v / m * 10) / 10)).replace('.', ',') : '—';
 
-  return `<div class="head"><div><span class="eyebrow">Se leen en tu navegador: la replay no se sube a ningún sitio</span><h1>Replays</h1></div></div>
-    <label class="drop" id="rofl-drop"><input type="file" id="rofl" accept=".rofl" multiple hidden>
+  return `<label class="drop" id="rofl-drop"><input type="file" id="rofl" accept=".rofl" multiple hidden>
       <b>Arrastra aquí las replays (.rofl) o pulsa para elegirlas</b>
-      <span class="note">Están en Documentos\\League of Legends\\Replays. Se pueden poner varias a la vez.</span></label>
+      <span class="note">Están en Documentos\\League of Legends\\Replays. Se leen en tu navegador: no se suben a ningún sitio.</span></label>
     ${state.replayErrors.length ? `<div class="alert"><b>No se han podido leer:</b> ${state.replayErrors.map(esc).join(' · ')}</div>` : ''}
     <datalist id="rival-list">${teams.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     ${cards}
     ${state.replays.length && !BRIDGE ? `<section class="panel"><div class="panel-head"><h2>Cómo pasarlo al Excel</h2></div>
       <p class="note">Abre la pestaña <b>Replays</b> del Excel, pulsa en la primera celda vacía de la columna A y pega (Ctrl+V). Una partida son 12 filas: la de vuestro equipo con vuestros 5 jugadores debajo, y lo mismo del rival. Revisa antes la fecha, el rival y el tipo.</p>
       <p class="note">Si la pestaña aún no existe, créala y pega primero la cabecera: <button class="ghost" data-act="copyhead" data-label="Copiar cabecera">Copiar cabecera</button></p></section>` : ''}
-    <section class="panel"><div class="panel-head"><h2>Partidas guardadas en el Excel</h2><span class="note">${saved.length} en la pestaña «Replays»${saved.length ? ' · pulsa una para ver el resumen' : ''}</span></div>
+    <section class="panel"><div class="panel-head"><h2>Partidas guardadas en el Excel</h2><span class="note">${saved.length ? 'Pulsa una para ver el resumen' : ''}</span></div>
       ${saved.length ? `<div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Tipo</th><th></th><th class="r">Duración</th><th>Vuestros campeones</th><th></th></tr></thead><tbody>
         ${saved.map(g => `<tr class="clickable${state.openGame === g.id ? ' open' : ''}" data-act="opengame" data-id="${esc(g.id)}" tabindex="0" aria-expanded="${state.openGame === g.id}">
           <td>${esc(fmtShort(g.date))}</td><td>${esc(g.rival)}</td><td>${esc(g.type)}</td><td>${pill(g.win ? 'W' : 'L')}</td>
@@ -264,9 +267,9 @@ function renderReplays() {
           <td class="r">${BRIDGE ? `<button class="x" data-act="rmsaved" data-id="${esc(g.id)}" title="Quitar del Excel" aria-label="Quitar">×</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div>${openSaved ? `<div class="open-sum">${gameSummary(openSaved, 's' + openSaved.id)}</div>` : ''}` : `<p class="note">Todavía no hay ninguna. ${BRIDGE ? 'Arrastra una replay y pulsa «Guardar en el Excel».' : 'Cuando pegues las primeras, aparecerán aquí en la siguiente actualización.'}</p>`}
     </section>
-    ${perRows.length ? `<section class="panel"><div class="panel-head"><h2>Medias por jugador</h2><span class="note">De las partidas de la pestaña «Replays»</span></div>
+    ${perRows.length ? `<section class="panel"><div class="panel-head"><h2>Medias en las replays guardadas</h2></div>
       <div class="scroll"><table><thead><tr><th>Jugador</th><th>Rol</th><th class="r">Partidas</th><th class="r">KDA</th><th class="r">CS/min</th><th class="r">Daño/min</th><th class="r">Visión/min</th><th>Más jugados</th></tr></thead><tbody>
-      ${perRows.map(o => `<tr><td title="Cuentas: ${esc([...o.accounts].join(', '))}">${esc(o.name)}</td><td>${esc(o.role)}</td><td class="r num">${o.g}</td><td class="r num">${String(fmt1(Math.round((o.k + o.a) / Math.max(1, o.d) * 10) / 10)).replace('.', ',')}</td>
+      ${perRows.map(o => `<tr><td title="Cuentas: ${esc([...o.accounts].join(', '))}">${esc(o.name)}</td><td class="role">${ROLES[o.role] || esc(o.role)}</td><td class="r num">${o.g}</td><td class="r num">${String(fmt1(Math.round((o.k + o.a) / Math.max(1, o.d) * 10) / 10)).replace('.', ',')}</td>
         <td class="r num">${perMin(o.cs, o.min)}</td><td class="r num">${o.min ? Math.round(o.dmg / o.min) : '—'}</td><td class="r num">${perMin(o.vis, o.min)}</td>
         <td>${Object.entries(o.champs).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, n]) => `${champ(c)} <span class="muted num">${n}</span>`).join(' ')}</td></tr>`).join('')}
       </tbody></table></div></section>` : ''}`;
@@ -289,9 +292,9 @@ document.addEventListener('change', e => {
   if (f) { state.replays[+e.target.dataset.i][f] = e.target.value; if (f !== 'rival') rerender(); }
 });
 document.addEventListener('input', e => { if (e.target.dataset?.rf === 'rival') state.replays[+e.target.dataset.i].rival = e.target.value; });
-document.addEventListener('dragover', e => { if (location.hash === '#replays') { e.preventDefault(); document.getElementById('rofl-drop')?.classList.add('over'); } });
+document.addEventListener('dragover', e => { const z = document.getElementById('rofl-drop'); if (z) { e.preventDefault(); z.classList.add('over'); } });
 document.addEventListener('dragleave', e => { if (e.target.id === 'rofl-drop') e.target.classList.remove('over'); });
-document.addEventListener('drop', e => { if (location.hash === '#replays') { e.preventDefault(); addReplayFiles([...e.dataTransfer.files]); } });
+document.addEventListener('drop', e => { if (document.getElementById('rofl-drop')) { e.preventDefault(); addReplayFiles([...e.dataTransfer.files]); } });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('tr[data-act="opengame"]')) { e.preventDefault(); e.target.click(); }
 });

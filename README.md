@@ -1,6 +1,15 @@
 # Solari eSports Hub
 
-Web del equipo con los datos del Excel «Solari eSports»: partidos, rivales, tier de la LKK, campeones, meta, jugadores, soloQ, disponibilidad y replays.
+Web del equipo con los datos del Excel «Solari eSports», en seis apartados:
+
+- **Inicio**: próximo partido, resultados por apuntar, cómo vamos, clasificación de la LKK, ACE y calendario.
+- **Partidos**: todas las series y, en «Replays», las partidas guardadas con su resumen.
+- **Rivales**: fichas de scouting (primero la del próximo rival) e historial contra cada equipo.
+- **Jugadores**: fichas de cada uno, la LKK (mapa a mapa y comparativa con toda la liga) y SoloQ.
+- **Campeones**: nuestros picks, bans, blind o counter y el meta.
+- **Disponibilidad**: cuándo podemos todos y el horario de cada uno.
+
+En el móvil los apartados van en una barra fija abajo.
 
 - **El Excel sigue siendo donde se apuntan las cosas.** La web lo lee y no toca ninguna de sus pestañas.
 - **Desde la web también se puede apuntar** (replays, resultados, disponibilidad y scouting). Eso se guarda aparte, en dos pestañas solo para la web: «Replays» y «Desde la web». Si el coach apunta lo mismo en sus pestañas, manda lo suyo.
@@ -97,7 +106,7 @@ Antes de guardar, cada uno elige quién es en **Apuntas como** (se recuerda en e
 
 | Dónde | Qué se apunta | Cómo se junta con el Excel |
 |---|---|---|
-| **Replays** | Arrastra las replays (`.rofl`, en `Documentos\League of Legends\Replays`), revisa fecha, rival y tipo y pulsa **Guardar en el Excel**. El archivo se lee en el navegador y no se sube. | Van a la pestaña «Replays»: 12 filas por partida: una fila por equipo con lo común (fecha, rival, tipo, duración, lado, resultado en verde o rojo, objetivos y código de la partida) y debajo sus 5 jugadores, solo con lo suyo. Cada partida empieza con una raya gruesa y vuestras filas van en naranja. Para corregir un dato común basta con cambiarlo en la fila del equipo. Pulsando una partida guardada se ve su resumen: marcador con iconos de hechizos, runas y objetos, gráficas y más datos. |
+| **Partidos → Replays** | Arrastra las replays (`.rofl`, en `Documentos\League of Legends\Replays`), revisa fecha, rival y tipo y pulsa **Guardar en el Excel**. El archivo se lee en el navegador y no se sube. | Van a la pestaña «Replays»: 12 filas por partida: una fila por equipo con lo común (fecha, rival, tipo, duración, lado, resultado en verde o rojo, objetivos y código de la partida) y debajo sus 5 jugadores, solo con lo suyo. Cada partida empieza con una raya gruesa y vuestras filas van en naranja. Para corregir un dato común basta con cambiarlo en la fila del equipo. Pulsando una partida guardada se ve su resumen: marcador con iconos de hechizos, runas y objetos, gráficas y más datos. |
 | **Partidos** e **Inicio** | **Apuntar una serie**, o el marcador de un partido oficial que se quedó sin resultado. | Si el coach apunta esa serie en el Calendario, se muestra la suya y la de la web deja de contar. |
 | **Disponibilidad** | **Cambiar** en la tarjeta de cada uno y pulsar las horas: verde → rojo → vacío. | Solo para la semana que marca el Excel. Manda sobre el color del Excel esa semana. |
 | **Rivales** | Notas, bans y picks por rol en la ficha de cada rival, o de otros rivales sin ficha. | Se suman a lo que hay en la ficha del Excel. |

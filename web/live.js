@@ -214,19 +214,21 @@ function scoutForm(rival = '') {
   </form>`;
 }
 function scoutWebBlock(t) {
-  return `<div class="web-block"><span class="eyebrow">Apuntes desde la web</span>${webNotes(t.web || []) || '<p class="note">Ninguno todavía.</p>'}${scoutForm(t.name)}</div>`;
+  const notes = webNotes(t.web || []);
+  if (!notes && !BRIDGE) return '';
+  return `<div class="web-block">${notes ? `<span class="eyebrow">Apuntes del equipo</span>${notes}` : ''}${BRIDGE ? `<details class="add"><summary>+ Añadir apunte</summary>${scoutForm(t.name)}</details>` : ''}</div>`;
 }
 function otherScoutPanel() {
   const others = WEB.filter(w => w.type === 'Scouting' && !SCOUT.some(t => norm(t.name) === norm(w.para)));
   if (!others.length && !BRIDGE) return '';
   const byRival = others.reduce((m, w) => m.set(w.para, [...(m.get(w.para) || []), w]), new Map());
-  return `<section class="panel"><div class="panel-head"><h2>Apuntes de otros rivales</h2><span class="note">Rivales sin ficha en el Excel. Se guardan en la pestaña «${WEB_TAB}».</span></div>
+  return `<section class="panel"><div class="panel-head"><h2>Apuntes de otros rivales</h2><span class="note">Equipos que aún no tienen ficha</span></div>
     ${[...byRival].map(([r, list]) => `<div class="web-block"><h3>${esc(r)}</h3>${webNotes(list)}</div>`).join('')}
     ${scoutForm()}${teamList()}</section>`;
 }
 
 // Tarjeta de disponibilidad de una persona; con «Cambiar» las celdas se pueden pulsar
-const AV_CLASS = v => v === 'g' ? 'g' : v === 'r' ? 'r' : 'x';
+const AV_CLASS = v => v === 'g' ? 'g' : v === 'r' ? 'r' : 'n';
 const AV_TITLE = v => v === 'g' ? 'Puede' : v === 'r' ? 'No puede' : 'Sin rellenar';
 function availCard([name, grid, w], head) {
   const ed = state.avEdit?.name === name ? state.avEdit : null;
@@ -243,8 +245,9 @@ function availCard([name, grid, w], head) {
   const tools = ed ? `<div class="replay-form edit-form">${whoPicker()}
       <button class="ghost" data-act="avall" data-v="g">Todo verde</button><button class="ghost" data-act="avall" data-v="-">Vaciar</button>
       <button class="go-btn" data-act="avsave">Guardar</button><button class="ghost" data-act="avcancel">Cancelar</button></div>
-      <p class="note">Pulsa cada hora: verde (puede) → rojo (no puede) → sin rellenar. Se guarda en «${WEB_TAB}» solo para «${esc(AVAIL.week)}».</p>`
+      <p class="note">Pulsa cada hora: verde (puede) → rojo (no puede) → sin rellenar. Vale para la ${esc(AVAIL.week.replace(/^S/, 's'))}.</p>`
     : BRIDGE && AVAIL.hours.length ? `<button class="ghost" data-act="avedit" data-name="${esc(name)}">Cambiar</button>` : '';
+  if (!grid && !ed) return `<section class="panel"><div class="panel-head"><h3>${esc(name)}</h3><div class="chips"><span class="chip warn">Sin rellenar</span>${BRIDGE && AVAIL.hours.length ? `<button class="ghost" data-act="avedit" data-name="${esc(name)}">Rellenar</button>` : ''}</div></div></section>`;
   return `<section class="panel"><div class="panel-head"><h3>${esc(name)}</h3><div class="chips">${w ? webBadge(w) : ''}${grid ? '' : '<span class="chip warn">Sin rellenar</span>'}${ed ? '' : tools}</div></div>
     <div class="avail${ed ? ' editing' : ''}">${g}</div>${ed ? tools : ''}</section>`;
 }
