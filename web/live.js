@@ -382,7 +382,8 @@ async function submitEditor(form) {
 
 /* --- qué se puede cambiar y cómo se guarda --- */
 // Tipo y formato de una serie: los de siempre y cualquiera que se escriba (una copa, un torneo, «Fearless BO3»…)
-const isScrim = v => !String(v || '').trim() || /^scrims?$/i.test(String(v).trim());
+// (con `function`, no `const`: applySeries los usa al arrancar, antes de llegar a esta línea)
+function isScrim(v) { return !String(v || '').trim() || /^scrims?$/i.test(String(v).trim()); }
 function compOf(v) { const t = String(v || '').trim(); return isScrim(t) ? null : /^(lkk|ace)$/i.test(t) ? t.toUpperCase() : t; }
 function fmtOf(v) { const t = String(v || '').trim(); return /^bo\s*\d+$/i.test(t) ? t.replace(/\s/g, '').toUpperCase() : t; }
 const byUse = list => { const n = new Map(); list.filter(Boolean).forEach(x => n.set(x, (n.get(x) || 0) + 1)); return [...n].sort((a, b) => b[1] - a[1]).map(x => x[0]); };

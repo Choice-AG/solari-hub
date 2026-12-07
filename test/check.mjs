@@ -34,12 +34,25 @@ globalThis.location = { hash: '' };
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {}, removeItem() {} }, configurable: true });
 // startApp define VIEWS dentro; la ejecutamos con un gancho para sacar las vistas
 const hooked = app.replace(/\n}\s*$/, '\nreturn VIEWS;\n}');
-const VIEWS = new Function('D', `${champs}\n${hooked}\nreturn startApp(D);`)(D);
 let bad = 0;
-for (const [k, f] of Object.entries(VIEWS)) {
-  const out = f();
-  const broken = /undefined|NaN/.test(out.replace(/data-[a-z]+=/g, ''));
-  if (broken) bad++;
-  console.log(k.padEnd(15), String(out.length).padStart(6), broken ? 'TIENE undefined/NaN' : 'ok');
+function run(data, label) {
+  const VIEWS = new Function('D', `${champs}\n${hooked}\nreturn startApp(D);`)(data);
+  for (const [k, f] of Object.entries(VIEWS)) {
+    const out = f();
+    const broken = /undefined|NaN/.test(out.replace(/data-[a-z]+=/g, ''));
+    if (broken) bad++;
+    console.log((label + k).padEnd(28), String(out.length).padStart(6), broken ? 'TIENE undefined/NaN' : 'ok');
+  }
 }
+run(D, '');
+// Otra vez con cambios hechos desde la web (series nuevas con el formato de antes y el de ahora, y un tipo cambiado):
+// así se prueba también lo que la página hace al arrancar con lo que hay en «Desde la web»
+const s0 = D.SERIES[0];
+const dmy = iso => iso.split('-').reverse().join('/');
+const webRows = [['ID', 'Cuándo', 'Quién', 'Tipo', 'Para', 'Fecha', 'Campo', 'Valor'],
+  ['t1', '07/12/2026 10:00', 'Prueba', 'Resultado', 'Equipo Viejo', '01/12/2026', 'BO3 ACE', '2-1'],
+  ['t2', '07/12/2026 10:01', 'Prueba', 'Resultado', 'Equipo Nuevo', '02/12/2026', 'Fearless BO3 | Copa de Navidad', '1-2'],
+  ['t3', '07/12/2026 10:02', 'Prueba', 'Serie', s0.r, dmy(s0.d), 'Tipo', 'Torneo <b>raro</b>'],
+  ['t4', '07/12/2026 10:03', 'Prueba', 'Serie', s0.r, dmy(s0.d), 'Formato', 'bo 5']];
+run({ ...D, SHEET_WEB: { ...D.SHEET_WEB, 'Desde la web': webRows } }, 'con cambios web · ');
 process.exit(bad ? 1 : 0);
