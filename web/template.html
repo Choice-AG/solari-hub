@@ -9,7 +9,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: https://ddragon.leagueoflegends.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600;1,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout: sticky top bar with section tabs; each section is a stack of panels on a 12-col-ish auto grid. Solar amber accent, LoL blue/red reserved for sides, green/red for results. */
 :root {
@@ -250,15 +250,61 @@ tr.us td { background: var(--accent-soft); font-weight: 600; }
 .replay-form .search { max-width: none; flex: none; }
 /* Resumen de una partida (como el de final de partida o u.gg) */
 .sum { display: grid; gap: 10px; min-width: 0; }
-.sum-team { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; padding: 8px 12px; border-radius: 8px; border-left: 4px solid; }
-.sum-team.win { background: var(--win-soft); border-color: var(--win); }
-.sum-team.loss { background: var(--loss-soft); border-color: var(--loss); }
-.sum-name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.sum-name span { font-size: .8rem; color: var(--muted); }
-.sum-team.win .sum-name b { color: var(--win); } .sum-team.loss .sum-name b { color: var(--loss); }
-.sum-tot { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--muted); }
-.sum-tot b { color: var(--fg); font-weight: 600; }
-.sum-tot .kda b { font-family: var(--font-display); font-size: .95rem; }
+/* Cabecera de la partida (estilo retransmisión) */
+.hud { --rival: #8b6cf0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px 18px; align-items: center; padding: 18px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden;
+  background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 55%), radial-gradient(120% 140% at 100% 0%, rgba(139,108,240,.12), transparent 55%), var(--surface-2); }
+.hud-team { display: grid; gap: 5px; justify-items: start; min-width: 0; }
+.hud-team.theirs { justify-items: end; text-align: right; }
+.hud-name { font-family: var(--font-display); font-style: italic; font-weight: 700; text-transform: uppercase; font-size: clamp(1.05rem, 2.6vw, 1.5rem); line-height: 1.05; letter-spacing: .01em; overflow-wrap: anywhere; }
+.hud-team.loss .hud-name { opacity: .55; }
+.hud-team.win .hud-name { text-shadow: 0 0 18px currentColor; }
+.hud-team.mine.win .hud-name { color: var(--accent); }
+.hud-team.theirs.win .hud-name { color: var(--rival); }
+.hud-sub { font-size: .78rem; color: var(--muted); }
+.hud-champs { display: flex; gap: 3px; margin-top: 2px; }
+.hud-champs .mono { width: 28px; height: 28px; border-radius: 7px; }
+.hud-team.loss .hud-champs { filter: grayscale(.6); opacity: .7; }
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-family: var(--font-display); font-size: .66rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; border: 1px solid currentColor; }
+.tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.win > .tag { color: var(--win); background: var(--win-soft); } .loss > .tag { color: var(--loss); background: var(--loss-soft); }
+.hud-score { display: grid; justify-items: center; gap: 4px; }
+.hud-score > .tag { color: var(--muted); }
+.hud-kills { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: clamp(2rem, 6vw, 3rem); line-height: 1; }
+.hud-kills b { color: var(--muted); } .hud-kills b.lead { color: var(--fg); }
+.hud-kills i { font-style: normal; color: var(--muted); font-size: .6em; }
+.hud-time { font-size: .8rem; color: var(--muted); letter-spacing: .08em; }
+.tugs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 26px; padding-top: 14px; border-top: 1px solid var(--line); }
+.tug:first-child { grid-column: 1 / -1; }
+.tug { display: grid; grid-template-columns: 44px 1fr 44px; align-items: end; gap: 8px; font-size: .85rem; }
+.tug > .num { font-family: var(--font-display); font-weight: 700; color: var(--muted); }
+.tug > .num:last-child { text-align: right; }
+.tug > .num.ahead:first-child { color: var(--accent); } .tug > .num.ahead:last-child { color: var(--rival); }
+.tug-label { display: block; text-align: center; font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.tug-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--rival); }
+.tug-bar i { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+@media (max-width: 560px) { .hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 14px; } .hud-score { grid-column: 1 / -1; order: -1; } .hud-name { font-size: 1rem; } .hud-champs { gap: 2px; } .hud-champs .mono { width: 22px; height: 22px; border-radius: 5px; } }
+/* Pestañas del resumen */
+.sum-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--line); justify-self: start; background: var(--surface); }
+.sum-tabs button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: .82rem; color: var(--muted); }
+.sum-tabs button:hover { color: var(--fg); }
+.sum-tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; font-style: italic; box-shadow: 0 0 14px var(--accent-soft); }
+/* Equipo encima de cada marcador */
+.team-tag { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.team-tag b { font-family: var(--font-display); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+.team-tag.mine b { color: var(--accent); } .team-tag.theirs b { color: #8b6cf0; }
+.team-tag .tag { order: 2; }
+.team-tag .tag { color: var(--muted); }
+/* Marcador como tarjetas */
+table.gboard { border-collapse: separate; border-spacing: 0 5px; }
+table.gboard th { border-bottom: 0; padding-bottom: 0; }
+table.gboard td { border-bottom: 0; background: var(--surface-2); }
+table.gboard td:first-child { border-radius: 10px 0 0 10px; } table.gboard td:last-child { border-radius: 0 10px 10px 0; }
+table.gboard tr.us td { background: var(--accent-soft); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); font-weight: inherit; }
+table.gboard tr.us td:first-child { box-shadow: inset 1px 1px 0 var(--accent), inset 0 -1px 0 var(--accent), -6px 0 16px -8px var(--accent); }
+table.gboard tr.us td:last-child { box-shadow: inset -1px 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+table.gboard tr.rival-start td { border-top: 0; }
+.gboard .who b { font-family: var(--font-display); font-weight: 700; }
+.gboard tr.us .who b { color: var(--accent); }
 table.gboard td { padding: 6px 8px; }
 table.gboard td small, .gboard .who small { display: block; font-size: .72rem; color: var(--muted); font-weight: 400; white-space: nowrap; }
 .gboard .who b { white-space: nowrap; }
@@ -291,7 +337,7 @@ tr.clickable { cursor: pointer; }
 tr.clickable:hover td, tr.clickable.open td { background: var(--surface-2); }
 tr.clickable td:nth-child(6) { white-space: nowrap; }
 tr.clickable td:nth-child(6) .mono { margin-right: 3px; }
-tr.sum-row > td { padding: 12px 4px 18px; background: none; }
+.open-sum { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .2s; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: .9rem; z-index: 50; max-width: min(92vw, 520px); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.bad { background: var(--loss-soft); color: var(--loss); border-color: var(--loss); }

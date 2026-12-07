@@ -121,14 +121,38 @@ const kdaOf = p => (p.k + p.a) / Math.max(1, p.d);
 const isOurs = (g, p) => p.team === g.us && OUR_NAMES.has(norm(p.name));
 const SUM_TABS = [['res', 'Resumen'], ['graf', 'Gráficas'], ['mas', 'Más datos']];
 
-function teamBar(g, side, label) {
-  const ps = g.players.filter(p => p.team === side), T = g.teams[side] || {}, won = ps[0]?.win;
-  const obj = [['Torres', T.towers], ['Inhibidores', T.inhibs], ['Dragones', T.dragons], ['Barones', T.barons], ['Heraldos', T.heralds], ['Larvas', T.grubs]];
-  return `<div class="sum-team ${won ? 'win' : 'loss'}">
-    <div class="sum-name"><b>${esc(label)}</b><span>${won ? 'Victoria' : 'Derrota'} · lado ${side === '100' ? 'azul' : 'rojo'}</span></div>
-    <div class="sum-tot num"><span class="kda"><b>${sumOf(ps, 'k')}</b> / <b>${sumOf(ps, 'd')}</b> / <b>${sumOf(ps, 'a')}</b></span><span><b>${big(sumOf(ps, 'gold'))}</b> oro</span>
-      ${obj.map(([l, v]) => `<span>${l} <b>${v ?? 0}</b></span>`).join('')}</div></div>`;
+// Cabecera de la partida: los dos equipos frente a frente, las kills en grande y la comparación de objetivos
+function hud(g) {
+  const them = g.us === '100' ? '200' : '100';
+  const team = (side, label, cls) => {
+    const ps = g.players.filter(p => p.team === side), won = ps[0]?.win;
+    return `<div class="hud-team ${cls} ${won ? 'win' : 'loss'}">
+      <span class="tag">${won ? 'Victoria' : 'Derrota'}</span>
+      <b class="hud-name">${esc(label)}</b>
+      <span class="hud-sub">Lado ${side === '100' ? 'azul' : 'rojo'} · <span class="num">${sumOf(ps, 'k')} / ${sumOf(ps, 'd')} / ${sumOf(ps, 'a')}</span></span>
+      <span class="hud-champs">${sideOf(g, side === g.us).map(p => mono(p.champ || '?')).join('')}</span></div>`;
+  };
+  const kills = side => sumOf(g.players.filter(p => p.team === side), 'k');
+  const T = g.teams[g.us] || {}, R = g.teams[them] || {};
+  const gold = side => sumOf(g.players.filter(p => p.team === side), 'gold');
+  const rows = [['Oro', gold(g.us), gold(them), big], ['Torres', T.towers, R.towers], ['Dragones', T.dragons, R.dragons], ['Barones', T.barons, R.barons],
+    ['Heraldos', T.heralds, R.heralds], ['Larvas', T.grubs, R.grubs], ['Inhibidores', T.inhibs, R.inhibs]];
+  return `<div class="hud">
+    ${team(g.us, TEAM, 'mine')}
+    <div class="hud-score"><span class="tag">${esc(g.type || 'Scrim')}</span>
+      <div class="hud-kills num"><b class="${g.win ?? wonBy(g) ? 'lead' : ''}">${kills(g.us)}</b><i>–</i><b class="${g.win ?? wonBy(g) ? '' : 'lead'}">${kills(them)}</b></div>
+      <span class="hud-time num">${g.min ? mmss(g.min) : ''}</span></div>
+    ${team(them, g.rival || 'Rival', 'theirs')}
+    <div class="tugs">${rows.map(([label, a = 0, b = 0, f = String]) => `<div class="tug">
+      <span class="num ${a > b ? 'ahead' : ''}">${f(a)}</span>
+      <div><span class="tug-label">${label}</span><span class="tug-bar"><i style="width:${a + b ? (a / (a + b) * 100).toFixed(1) : 50}%"></i></span></div>
+      <span class="num ${b > a ? 'ahead' : ''}">${f(b)}</span></div>`).join('')}</div>
+  </div>`;
 }
+const teamTag = (g, side, label) => {
+  const won = g.players.find(p => p.team === side)?.win;
+  return `<div class="team-tag ${side === g.us ? 'mine' : 'theirs'}"><span class="tag">${won ? 'Victoria' : 'Derrota'}</span><b>${esc(label)}</b></div>`;
+};
 // Las dos primeras celdas de cada jugador: campeón con su nivel, hechizos y runas; nombre, rol y campeón
 const playerCells = p => `<td><div class="pic"><span class="lvl">${mono(p.champ || '?')}${p.level ? `<b>${p.level}</b>` : ''}</span>
       <span class="pair">${spellImg(p.spells?.[0])}${spellImg(p.spells?.[1])}</span><span class="pair">${runeImg(p.keystone)}${runeImg(p.sub, 'rn sub')}</span></div></td>
@@ -173,16 +197,18 @@ function gameSummary(g, key) {
   const them = g.us === '100' ? '200' : '100';
   const head = '<thead><tr><th></th><th>Jugador</th><th class="r">K / M / A</th><th>Daño</th><th class="r">Recibido</th><th class="r">Oro</th><th class="r">CS</th><th class="r">Visión</th><th>Objetos</th></tr></thead>';
   const body = tab === 'graf' ? graphs(g) : tab === 'mas' ? moreTable(g)
-    : [[g.us, TEAM], [them, g.rival || 'Rival']].map(([side, label]) => `${teamBar(g, side, label)}
+    : [[g.us, TEAM], [them, g.rival || 'Rival']].map(([side, label]) => `${teamTag(g, side, label)}
         <div class="scroll"><table class="gboard">${head}<tbody>${scoreRows(g, side, maxDmg)}</tbody></table></div>`).join('');
   return `<div class="sum">
-    <div class="seg" role="group" aria-label="Vista del resumen">${SUM_TABS.map(([k, l]) => `<button data-act="sumtab" data-key="${esc(key)}" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
+    ${hud(g)}
+    <div class="sum-tabs" role="group" aria-label="Vista del resumen">${SUM_TABS.map(([k, l]) => `<button data-act="sumtab" data-key="${esc(key)}" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
     ${body}</div>`;
 }
 
 function renderReplays() {
   const saved = savedGames();
   const inSheet = new Set(saved.map(g => g.id));
+  const openSaved = saved.find(g => g.id === state.openGame);
   const teams = [...new Set(SERIES.map(s => s.r))].sort();
   const cards = state.replays.map((g, i) => {
     const won = wonBy(g);
@@ -229,9 +255,8 @@ function renderReplays() {
         ${saved.map(g => `<tr class="clickable${state.openGame === g.id ? ' open' : ''}" data-act="opengame" data-id="${esc(g.id)}" tabindex="0" aria-expanded="${state.openGame === g.id}">
           <td>${esc(fmtShort(g.date))}</td><td>${esc(g.rival)}</td><td>${esc(g.type)}</td><td>${pill(g.win ? 'W' : 'L')}</td>
           <td class="r num">${g.min ? mmss(g.min) : '—'}</td><td>${sideOf(g, true).map(p => mono(p.champ || '?')).join('')}</td>
-          <td class="r">${BRIDGE ? `<button class="x" data-act="rmsaved" data-id="${esc(g.id)}" title="Quitar del Excel" aria-label="Quitar">×</button>` : ''}</td></tr>
-          ${state.openGame === g.id ? `<tr class="sum-row"><td colspan="7">${gameSummary(g, 's' + g.id)}</td></tr>` : ''}`).join('')}
-      </tbody></table></div>` : `<p class="note">Todavía no hay ninguna. ${BRIDGE ? 'Arrastra una replay y pulsa «Guardar en el Excel».' : 'Cuando pegues las primeras, aparecerán aquí en la siguiente actualización.'}</p>`}
+          <td class="r">${BRIDGE ? `<button class="x" data-act="rmsaved" data-id="${esc(g.id)}" title="Quitar del Excel" aria-label="Quitar">×</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>${openSaved ? `<div class="open-sum">${gameSummary(openSaved, 's' + openSaved.id)}</div>` : ''}` : `<p class="note">Todavía no hay ninguna. ${BRIDGE ? 'Arrastra una replay y pulsa «Guardar en el Excel».' : 'Cuando pegues las primeras, aparecerán aquí en la siguiente actualización.'}</p>`}
     </section>
     ${perRows.length ? `<section class="panel"><div class="panel-head"><h2>Medias por jugador</h2><span class="note">De las partidas de la pestaña «Replays»</span></div>
       <div class="scroll"><table><thead><tr><th>Jugador</th><th>Rol</th><th class="r">Partidas</th><th class="r">KDA</th><th class="r">CS/min</th><th class="r">Daño/min</th><th class="r">Visión/min</th><th>Más jugados</th></tr></thead><tbody>
