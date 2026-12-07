@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solari eSports Hub</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: sticky top bar with section tabs; each section is a stack of panels on a 12-col-ish auto grid. Solar amber accent, LoL blue/red reserved for sides, green/red for results. */
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-2: #eaeef5;
+  --fg: #131a27;
+  --muted: #5a6479;
+  --line: #d9dfe9;
+  --accent: #c7700f;
+  --accent-soft: rgba(199,112,15,.12);
+  --on-accent: #ffffff;
+  --win: #178a5c;
+  --win-soft: rgba(23,138,92,.13);
+  --loss: #c93b32;
+  --loss-soft: rgba(201,59,50,.12);
+  --draw: #7c8496;
+  --draw-soft: rgba(124,132,150,.16);
+  --font-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1018; --surface: #141a26; --surface-2: #1b2331; --fg: #e7ebf2; --muted: #8e98ad; --line: #252f42;
+    --accent: #f2a53f; --accent-soft: rgba(242,165,63,.14); --on-accent: #1a1204;
+    --win: #39c98b; --win-soft: rgba(57,201,139,.14); --loss: #f0675d; --loss-soft: rgba(240,103,93,.14);
+    --draw: #8d96a9; --draw-soft: rgba(141,150,169,.16); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1018; --surface: #141a26; --surface-2: #1b2331; --fg: #e7ebf2; --muted: #8e98ad; --line: #252f42;
+  --accent: #f2a53f; --accent-soft: rgba(242,165,63,.14); --on-accent: #1a1204;
+  --win: #39c98b; --win-soft: rgba(57,201,139,.14); --loss: #f0675d; --loss-soft: rgba(240,103,93,.14);
+  --draw: #8d96a9; --draw-soft: rgba(141,150,169,.16); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-body); overflow-x: clip; }
+[hidden] { display: none !important; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+h2 { font-size: 1.05rem; font-weight: 600; }
+h3 { font-size: .95rem; font-weight: 600; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.eyebrow { font-size: .7rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; }
+
+/* top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 20px; min-height: 58px; }
+.brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.brand svg { color: var(--accent); }
+.brand b { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; letter-spacing: .02em; }
+.brand span { font-size: .72rem; color: var(--muted); display: block; line-height: 1.1; }
+.nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { padding: 8px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: .9rem; white-space: nowrap; }
+.nav a:hover { color: var(--fg); background: var(--surface-2); }
+.nav a[aria-current="page"] { color: var(--fg); background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+@media (max-width: 720px) { .top .wrap { flex-direction: column; align-items: stretch; gap: 4px; padding-block: 8px 4px; } }
+
+main.wrap { padding-block: 24px 48px; display: grid; gap: 20px; }
+.head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.head h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; display: grid; gap: 14px; align-content: start; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.grid { display: grid; gap: 20px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+
+/* next match */
+.next { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; background: linear-gradient(120deg, var(--accent-soft), transparent 70%), var(--surface); }
+.next .when { font-family: var(--font-display); font-size: .95rem; color: var(--accent); font-weight: 600; }
+.next .vs { font-family: var(--font-display); font-size: clamp(1.4rem, 3.4vw, 2.1rem); font-weight: 700; line-height: 1.15; }
+.next .vs small { color: var(--muted); font-weight: 500; font-size: .55em; margin-right: 6px; }
+.next .count { text-align: right; }
+.next .count b { font-family: var(--font-display); font-size: 2.2rem; line-height: 1; display: block; }
+@media (max-width: 560px) { .next { grid-template-columns: 1fr; } .next .count { text-align: left; } }
+.alert { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 8px; background: var(--accent-soft); font-size: .9rem; flex-wrap: wrap; }
+.alert b { font-weight: 600; }
+
+/* tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 4px; }
+.tile .big { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.tile .big small { font-size: .5em; color: var(--muted); font-weight: 500; margin-left: 4px; }
+.wdl { display: flex; gap: 10px; font-size: .85rem; color: var(--muted); }
+.wdl b { color: var(--fg); font-weight: 600; }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.bar .w { background: var(--win); } .bar .d { background: var(--draw); } .bar .l { background: var(--loss); }
+
+/* result pills */
+.pill { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: 6px; font-weight: 600; font-size: .78rem; font-family: var(--font-display); }
+.pill.W { background: var(--win-soft); color: var(--win); }
+.pill.L { background: var(--loss-soft); color: var(--loss); }
+.pill.D { background: var(--draw-soft); color: var(--draw); }
+.form { display: flex; gap: 5px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.chip.comp { background: var(--accent-soft); color: var(--accent); }
+.chip.warn { background: var(--loss-soft); color: var(--loss); }
+.cc { font-size: .66rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; letter-spacing: .04em; }
+
+/* controls */
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 9px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: none; padding: 6px 12px; border-radius: 7px; cursor: pointer; font-size: .85rem; font-weight: 500; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.search { flex: 1 1 200px; max-width: 320px; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: .9rem; }
+.linkbtn { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font-weight: 600; text-align: left; }
+.linkbtn:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.ghost { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: .85rem; color: var(--muted); }
+.ghost:hover { color: var(--fg); border-color: var(--muted); }
+
+/* tables */
+.scroll { overflow-x: auto; min-width: 0; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9rem; }
+th { text-align: left; font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th.r, td.r { text-align: right; }
+th button { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+th button[aria-sort]::after { content: " ↓"; color: var(--accent); }
+th button[aria-sort="ascending"]::after { content: " ↑"; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tr.us td { background: var(--accent-soft); font-weight: 600; }
+.month-row td { background: var(--surface-2); font-family: var(--font-display); font-weight: 600; font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; }
+.score { font-family: var(--font-display); font-weight: 700; font-size: 1rem; white-space: nowrap; }
+.wrbar { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.wrbar .bar { flex: 1; }
+.wrbar span { width: 38px; text-align: right; }
+.cell-good { color: var(--win); font-weight: 600; }
+.cell-bad { color: var(--loss); font-weight: 600; }
+.cell-thin { color: var(--muted); }
+
+/* champion monogram */
+.champ { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.mono { width: 26px; height: 26px; border-radius: 6px; display: inline-grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: .7rem; color: var(--fg); flex: none; }
+.role { font-size: .72rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+
+/* bans */
+.bans { display: grid; gap: 7px; }
+.ban { display: grid; grid-template-columns: minmax(0, 130px) 1fr 64px; gap: 10px; align-items: center; font-size: .88rem; }
+.ban .bar { height: 8px; }
+.ban .bar i { background: var(--loss); opacity: .75; }
+
+/* calendar */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal .dow { font-size: .68rem; text-transform: uppercase; color: var(--muted); text-align: center; font-weight: 600; letter-spacing: .06em; }
+.cal .day { min-height: 64px; border-radius: 7px; background: var(--surface-2); padding: 5px 6px; display: grid; align-content: start; gap: 3px; font-size: .7rem; min-width: 0; }
+.cal .day.empty { background: none; }
+.cal .day .n { font-weight: 600; font-size: .78rem; color: var(--muted); }
+.cal .day.today { outline: 2px solid var(--accent); }
+.cal .ev { border-radius: 4px; padding: 1px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface); }
+.cal .ev.match { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.cal .ev.off { color: var(--loss); background: var(--loss-soft); }
+.cal .ev.W { color: var(--win); } .cal .ev.L { color: var(--loss); } .cal .ev.D { color: var(--draw); }
+@media (max-width: 560px) { .cal .day { min-height: 48px; } .cal .ev { font-size: .6rem; } }
+
+/* scouting */
+.scout { display: grid; gap: 14px; }
+.scout-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: start; }
+.scout-head h2 { font-size: 1.3rem; }
+.kv { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; }
+.kv div { display: grid; }
+.kv span { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.lanes { display: grid; gap: 0; }
+.lane { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.lane .who { display: grid; align-content: start; gap: 2px; }
+.lane .who b { font-family: var(--font-display); font-size: .85rem; }
+.lane .who small { color: var(--muted); font-size: .72rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mains { display: grid; gap: 5px; }
+.main { display: grid; grid-template-columns: minmax(0, 140px) 1fr 40px; gap: 8px; align-items: center; font-size: .85rem; }
+.main .bar i { background: var(--accent); }
+.also { font-size: .78rem; color: var(--muted); }
+
+/* players */
+.pcard { display: grid; gap: 12px; }
+.pcard-head { display: flex; align-items: center; gap: 12px; }
+.badge { width: 44px; height: 44px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: .8rem; flex: none; }
+.pcard-head h2 { font-size: 1.2rem; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.split > div { background: var(--surface-2); border-radius: 8px; padding: 10px; display: grid; gap: 2px; }
+.split b { font-family: var(--font-display); font-size: 1.3rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chips .chip { font-size: .76rem; }
+.chips .chip.good { background: var(--win-soft); color: var(--win); }
+.chips .chip.bad { background: var(--loss-soft); color: var(--loss); }
+
+/* availability */
+.avail { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 3px; font-size: .74rem; }
+.avail .h { color: var(--muted); font-weight: 600; text-align: center; padding: 2px 0; }
+.avail .t { color: var(--muted); padding-right: 4px; display: flex; align-items: center; }
+.avail .c { border-radius: 4px; min-height: 22px; display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.c.g { background: var(--win-soft); color: var(--win); }
+.c.r { background: var(--loss-soft); color: var(--loss); }
+.c.x { background: var(--surface-2); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+/* meta board */
+.board { display: grid; grid-template-columns: 130px repeat(5, minmax(150px, 1fr)); gap: 6px; min-width: 900px; }
+.board .bh { font-family: var(--font-display); font-weight: 600; font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 4px 6px; }
+.board .tier { font-family: var(--font-display); font-weight: 700; font-size: .85rem; padding: 10px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; }
+.board .cell { background: var(--surface-2); border-radius: 8px; padding: 8px; display: grid; gap: 6px; align-content: start; min-height: 48px; }
+.mc { display: grid; gap: 2px; font-size: .82rem; }
+.mc .stats { font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; padding-left: 34px; }
+.mc .ours { color: var(--accent); }
+.ranks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 14px; }
+.ranks ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; counter-reset: r; }
+.ranks li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; align-items: center; font-size: .85rem; counter-increment: r; }
+.ranks li::before { content: counter(r); color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.tag { font-size: .66rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+.tag.hot { background: var(--accent-soft); color: var(--accent); }
+.tag.cold { background: var(--loss-soft); color: var(--loss); }
+.tag.up { color: var(--win); } .tag.down { color: var(--loss); }
+.pool { display: grid; grid-template-columns: 60px repeat(5, minmax(120px, 1fr)); gap: 6px; min-width: 720px; }
+.pool .cell { min-height: 54px; border: 1px dashed var(--line); background: none; border-radius: 8px; display: grid; place-items: center; color: var(--muted); font-size: .75rem; }
+/* soloq */
+.sq { display: grid; gap: 12px; }
+.goal { display: grid; gap: 4px; }
+.goal .bar { height: 8px; }
+.goal .bar i { background: var(--accent); }
+.quote { font-size: .85rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; margin: 0; }
+.foot { font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+.note { font-size: .82rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .panel, .tile { transition: border-color .15s; } }
+/* Pantalla de contraseña */
+body.locked > :not(#gate) { display: none !important; }
+body:not(.locked) #gate { display: none; }
+#gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+#gate form { width: min(100%, 360px); display: grid; gap: 14px; }
+#gate .brand { justify-content: center; }
+#gate label { display: grid; gap: 6px; font-size: .9rem; color: var(--muted); }
+#gate input[type=password] { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); }
+#gate input[type=password]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#gate .remember { display: flex; gap: 8px; align-items: center; }
+#gate .go { border: 0; border-radius: 8px; padding: 10px 14px; background: var(--accent); color: var(--on-accent, #fff); font-weight: 600; cursor: pointer; }
+#gate .go:disabled { opacity: .6; cursor: progress; }
+#gate .err { color: var(--loss); font-size: .9rem; min-height: 1.2em; margin: 0; }
+.linkish { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
+</style>
+</head>
+<body class="locked">
+<div id="gate">
+  <form class="panel" id="gate-form" autocomplete="on">
+    <div class="brand"><b>Solari eSports</b><span>Centro del equipo</span></div>
+    <input type="text" name="username" value="solari" autocomplete="username" hidden>
+    <label>Contraseña del equipo<input type="password" id="pw" autocomplete="current-password" required autofocus></label>
+    <label class="remember"><input type="checkbox" id="remember" checked> Recordarla en este dispositivo</label>
+    <button class="go" type="submit">Entrar</button>
+    <p class="err" id="gate-err" role="alert"></p>
+  </form>
+</div>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M16 2.5v4M16 25.5v4M2.5 16h4M25.5 16h4M6.5 6.5l2.8 2.8M22.7 22.7l2.8 2.8M6.5 25.5l2.8-2.8M22.7 9.3l2.8-2.8"/></g></svg>
+      <div><b>Solari eSports</b><span>Centro del equipo</span></div>
+    </div>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#inicio">Inicio</a>
+      <a href="#partidos">Partidos</a>
+      <a href="#rivales">Rivales</a>
+      <a href="#tier">Tier LKK</a>
+      <a href="#campeones">Campeones</a>
+      <a href="#meta">Meta y pool</a>
+      <a href="#jugadores">Jugadores</a>
+      <a href="#soloq">SoloQ</a>
+      <a href="#disponibilidad">Disponibilidad</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="view"></main>
+<div class="wrap" style="padding-block: 0 32px">
+  <p class="foot"><span id="updated"></span> <button type="button" class="linkish" id="logout">Olvidar la contraseña en este dispositivo</button></p>
+</div>
+
+<script id="payload" type="application/json">__PAYLOAD__</script>
+<script>
+function startApp(D) {
+const { UPDATED, WARNINGS, SERIES, EVENTS, LKK, SCOUT, CHAMPS, MAPS_PLAYED, BANS, PICKTYPE, PLAYERS, KARKUP, TIER, SOLOQ, META, AVAIL } = D;
+const ROLES = { TOP: 'Top', JNG: 'Jungla', MID: 'Mid', ADC: 'ADC', SUP: 'Support' };
+const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const DOW_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MON = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MON_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const TEAM = 'Solari eSports';
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const parse = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const TODAY = startOfDay(new Date());
+const fmtShort = iso => { const d = parse(iso); return `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`; };
+const fmtLong = iso => { const d = parse(iso); return `${DOW_LONG[d.getDay()]} ${d.getDate()} de ${MON_LONG[d.getMonth()]}`; };
+const pct = (a, b) => b ? Math.round(a / b * 100) : null;
+const res = s => s.us > s.them ? 'W' : s.us < s.them ? 'L' : 'D';
+const RES_LABEL = { W: 'V', L: 'D', D: 'E' };
+const RES_LONG = { W: 'Victoria', L: 'Derrota', D: 'Empate' };
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+function summarize(list) {
+  const o = { n: list.length, W: 0, D: 0, L: 0, mw: 0, ml: 0 };
+  list.forEach(s => { o[res(s)]++; o.mw += s.us; o.ml += s.them; });
+  o.wr = pct(o.W, o.n); o.mwr = pct(o.mw, o.mw + o.ml);
+  return o;
+}
+function hue(name) { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function mono(name) {
+  const words = name.replace(/[^A-Za-zÀ-ÿ ]/g, '').split(' ').filter(Boolean);
+  const ini = words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2);
+  return `<span class="mono" aria-hidden="true" style="background: hsl(${hue(name)} 55% 50% / .22)">${esc(ini)}</span>`;
+}
+const champ = name => `<span class="champ">${mono(name)}${esc(name)}</span>`;
+const pill = r => `<span class="pill ${r}" title="${RES_LONG[r]}">${RES_LABEL[r]}</span>`;
+const wdlBar = o => `<div class="bar" aria-hidden="true"><i class="w" style="width:${o.W / o.n * 100}%"></i><i class="d" style="width:${o.D / o.n * 100}%"></i><i class="l" style="width:${o.L / o.n * 100}%"></i></div>`;
+const wrCell = (w, g) => g ? `<div class="wrbar"><div class="bar"><i class="w" style="width:${w / g * 100}%"></i></div><span class="num">${pct(w, g)}%</span></div>` : '<span class="muted">—</span>';
+function rateClass(w, g) { if (!g) return 'cell-thin'; if (g < 3) return 'cell-thin'; const p = w / g; return p >= .7 ? 'cell-good' : p <= .4 ? 'cell-bad' : ''; }
+const played = e => SERIES.find(s => s.d === e.date && norm(s.r) === norm(e.rival));
+const byDate = (a, b) => (a.d || a.date).localeCompare(b.d || b.date);
+function relDay(iso) {
+  const n = Math.round((parse(iso) - TODAY) / 864e5);
+  if (n === 0) return 'hoy'; if (n === 1) return 'mañana'; if (n === -1) return 'ayer';
+  return n > 0 ? `en ${n} días` : `hace ${-n} días`;
+}
+function h2h(name) { return SERIES.filter(s => norm(s.r) === norm(name)); }
+
+const state = {
+  type: 'all', q: '',
+  champSrc: 'scrims', role: 'ALL', sort: 'g', dir: -1, bansAll: false,
+  tRole: 'ALL', tSort: 'kda', tDir: -1,
+};
+
+/* ---------------- INICIO ---------------- */
+function renderHome() {
+  const all = summarize(SERIES), comp = summarize(SERIES.filter(s => s.comp)), scr = summarize(SERIES.filter(s => !s.comp));
+  const matches = EVENTS.filter(e => e.kind === 'match');
+  const next = matches.filter(e => parse(e.date) >= TODAY && !played(e)).sort(byDate)[0];
+  const pending = matches.filter(e => parse(e.date) < TODAY && !played(e));
+  const last10 = [...SERIES].sort(byDate).slice(-10);
+
+  let nextHtml = '';
+  if (next) {
+    const hist = h2h(next.rival);
+    const mentions = SCOUT.flatMap(t => t.results.filter(r => norm(r[2]) === norm(next.rival)).map(r => `${t.name} les ganó ${r[1]} en la ${r[0]}`));
+    nextHtml = `<section class="panel next" aria-label="Próximo partido">
+      <div style="display:grid; gap:6px; min-width:0">
+        <span class="eyebrow">Próximo partido oficial</span>
+        <div class="when">${esc(fmtLong(next.date))} · ${esc(next.time)}</div>
+        <div class="vs"><small>vs</small>${esc(next.rival)}</div>
+        <div class="controls"><span class="chip comp">${esc(next.comp)} · ${esc(next.round)}</span>
+          <span class="note">${hist.length ? `Historial: ${hist.map(s => `${s.us}-${s.them}`).join(', ')}` : 'Primer enfrentamiento'}${mentions.length ? ' · ' + esc(mentions.join(' · ')) : ''}</span></div>
+      </div>
+      <div class="count"><span class="eyebrow">Falta</span><b>${esc(relDay(next.date))}</b></div>
+    </section>`;
+  }
+  const pendingHtml = pending.map(e => `<div class="alert"><b>Falta apuntar un resultado:</b> ${esc(e.rival)} (${esc(e.comp)} ${esc(e.round)}, ${esc(fmtShort(e.date))} a las ${esc(e.time)}).
+    ${SCOUT.some(t => t.name === e.rival) ? `<button class="ghost" data-act="go" data-to="rivales">Ver su ficha</button>` : ''}</div>`).join('');
+
+  const tile = (label, o, extra = '') => `<div class="tile"><span class="eyebrow">${label}</span>
+    <div class="big num">${o.wr}%<small>de series ganadas</small></div>
+    <div class="wdl num"><span><b>${o.W}</b> V</span><span><b>${o.D}</b> E</span><span><b>${o.L}</b> D</span><span>de ${o.n} series</span></div>
+    ${wdlBar(o)}
+    <div class="note num">Mapas ${o.mw}-${o.ml} · ${o.mwr}%${extra}</div></div>`;
+
+  const lkkTables = Object.entries(LKK).map(([g, rows]) => `<div class="scroll"><table><caption class="eyebrow" style="text-align:left; padding-bottom:6px">${g}</caption>
+    <thead><tr><th>Equipo</th><th class="r">Jugadas</th><th class="r">Ganadas</th><th class="r">%</th></tr></thead><tbody>
+    ${rows.map(([t, gp, w, mark]) => `<tr class="${t === TEAM ? 'us' : ''}"><td>${esc(t)}${mark ? ` <span class="muted" title="Marcado con * en el Excel">*</span>` : ''}</td><td class="r">${gp}</td><td class="r">${w}</td><td class="r">${pct(w, gp)}%</td></tr>`).join('')}
+    </tbody></table></div>`).join('');
+
+  const ace = [
+    ...SERIES.filter(s => s.comp === 'ACE').map(s => ({ date: s.d, rival: s.r, s })),
+    ...matches.filter(e => e.comp === 'ACE' && !played(e)).map(e => ({ date: e.date, rival: e.rival, e })),
+  ].sort(byDate);
+  const aceRows = ace.map(x => `<tr><td class="num">${esc(fmtShort(x.date))}</td><td><button class="linkbtn" data-act="rival" data-name="${esc(x.rival)}">${esc(x.rival)}</button>${x.e ? ` <span class="muted">${esc(x.e.round)}</span>` : ''}</td>
+    <td class="r">${x.s ? `<span class="score">${x.s.us}-${x.s.them}</span> ${pill(res(x.s))}` : parse(x.date) < TODAY ? '<span class="chip warn">Sin apuntar</span>' : `<span class="chip">${esc(x.e.time)}</span>`}</td></tr>`).join('');
+
+  return `<div class="head"><div><span class="eyebrow">Hoy es ${esc(fmtLong(isoOf(TODAY)))}</span><h1>Cómo vamos</h1></div></div>
+  ${nextHtml}${pendingHtml}
+  <div class="tiles">${tile('Total', all)}${tile('Competición · LKK y ACE', comp)}${tile('Scrims', scr)}
+    <div class="tile"><span class="eyebrow">Últimas 10 series</span><div class="form" style="margin-top:6px">${last10.map(s => `<span title="${esc(fmtShort(s.d))} · ${esc(s.r)} ${s.us}-${s.them}">${pill(res(s))}</span>`).join('')}</div>
+      <div class="note">La más reciente, a la derecha. ${last10.filter(s => res(s) === 'W').length} victorias de 10.</div></div>
+  </div>
+  <div class="grid g2">
+    <section class="panel"><div class="panel-head"><h2>LKK · fase de grupos</h2><span class="note">Partidas jugadas y ganadas</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px">${lkkTables}</div></section>
+    <section class="panel"><div class="panel-head"><h2>ACE</h2><span class="note">Vuestros partidos de ACE</span></div><div class="scroll"><table><tbody>${aceRows}</tbody></table></div>
+      <p class="note">La pestaña ACE tiene columnas para lado, rival contactado, fecha confirmada y fecha máxima, ahora vacías. En la web serían campos de cada partido.</p></section>
+  </div>
+  <section class="panel"><div class="panel-head"><h2>Diciembre 2026</h2><div class="legend"><span><i style="background:var(--accent)"></i>Oficial</span><span><i style="background:var(--surface)"></i>Scrim / entreno</span><span><i style="background:var(--loss-soft)"></i>No podemos</span></div></div>${renderCalendar(2026, 11)}</section>`;
+}
+function isoOf(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+function renderCalendar(y, m) {
+  const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
+  const lead = (first.getDay() + 6) % 7;
+  let cells = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < lead; i++) cells += '<div class="day empty"></div>';
+  for (let d = 1; d <= days; d++) {
+    const iso = isoOf(new Date(y, m, d));
+    const evs = [];
+    SERIES.filter(s => s.d === iso).forEach(s => evs.push(`<div class="ev ${s.comp ? 'match' : res(s)}" title="${esc(s.r)} ${s.us}-${s.them}">${esc(s.r)} ${s.us}-${s.them}</div>`));
+    EVENTS.filter(e => e.date === iso && !(e.kind === 'match' && played(e))).forEach(e => {
+      const label = e.kind === 'match' ? `${e.time} ${e.rival}` : e.time ? `${e.time} ${e.title}` : e.title;
+      evs.push(`<div class="ev ${e.kind === 'match' ? 'match' : e.kind === 'off' ? 'off' : ''}" title="${esc(label)}">${esc(label)}</div>`);
+    });
+    cells += `<div class="day ${iso === isoOf(TODAY) ? 'today' : ''}"><span class="n">${d}</span>${evs.join('')}</div>`;
+  }
+  return `<div class="cal">${cells}</div>`;
+}
+
+/* ---------------- PARTIDOS ---------------- */
+function filteredSeries() {
+  const q = norm(state.q);
+  return SERIES.filter(s => (state.type === 'all' || (state.type === 'comp' ? s.comp : !s.comp)) && (!q || norm(s.r).includes(q) || norm(s.comp || '').includes(q)));
+}
+function renderMatches() {
+  const seg = [['all', 'Todos'], ['comp', 'Competición'], ['scrim', 'Scrims']].map(([k, l]) => `<button data-act="type" data-v="${k}" aria-pressed="${state.type === k}">${l}</button>`).join('');
+  return `<div class="head"><div><span class="eyebrow">${SERIES.length} series desde septiembre</span><h1>Partidos</h1></div>
+    <div class="controls"><div class="seg" role="group" aria-label="Tipo">${seg}</div>
+    <input id="q" class="search" type="search" placeholder="Buscar rival o competición" value="${esc(state.q)}" aria-label="Buscar rival"></div></div>
+    <section class="panel" id="mlist">${matchList()}</section>`;
+}
+function matchList() {
+  const list = filteredSeries().sort(byDate).reverse();
+  if (!list.length) return `<p class="muted">No hay series con ese filtro. <button class="linkbtn" data-act="clear">Quitar filtros</button></p>`;
+  const o = summarize(list);
+  let month = '', rows = '';
+  for (const s of list) {
+    const d = parse(s.d), mk = `${MON_LONG[d.getMonth()]} ${d.getFullYear()}`;
+    if (mk !== month) { month = mk; rows += `<tr class="month-row"><td colspan="5">${mk}</td></tr>`; }
+    const flags = [s.comp ? `<span class="chip comp">${s.comp}</span>` : '',
+      s.note ? `<span class="chip warn" title="Tal cual en el Excel">${esc(s.note)}</span>` : '',
+      s.origDate ? `<span class="chip" title="En el Excel pone ${esc(s.origDate)}">fecha corregida</span>` : '',
+      s.origName ? `<span class="chip" title="En el Excel pone ${esc(s.origName)}">nombre unificado</span>` : ''].join(' ');
+    rows += `<tr><td class="num" style="white-space:nowrap">${esc(fmtShort(s.d))}</td>
+      <td><button class="linkbtn" data-act="rival" data-name="${esc(s.r)}">${esc(s.r)}</button> <span class="cc">${s.c}</span> ${flags}</td>
+      <td class="muted">${s.f}</td><td class="r"><span class="score num">${s.us}-${s.them}</span></td><td class="r">${pill(res(s))}</td></tr>`;
+  }
+  return `<div class="panel-head"><h2>${list.length} series</h2><div class="wdl num"><span><b>${o.W}</b> V</span><span><b>${o.D}</b> E</span><span><b>${o.L}</b> D</span><span>Mapas <b>${o.mw}-${o.ml}</b> (${o.mwr}%)</span></div></div>
+    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Formato</th><th class="r">Resultado</th><th class="r"></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ---------------- RIVALES ---------------- */
+function renderRivals() {
+  const map = new Map();
+  SERIES.forEach(s => { if (!map.has(s.r)) map.set(s.r, []); map.get(s.r).push(s); });
+  const rows = [...map.entries()].map(([r, l]) => ({ r, c: l[0].c, o: summarize(l), last: l.map(s => s.d).sort().pop(), comp: [...new Set(l.map(s => s.comp).filter(Boolean))] }))
+    .sort((a, b) => b.o.n - a.o.n || b.last.localeCompare(a.last));
+  const table = rows.map(x => `<tr><td><button class="linkbtn" data-act="rival" data-name="${esc(x.r)}">${esc(x.r)}</button> <span class="cc">${x.c}</span> ${x.comp.map(c => `<span class="chip comp">${c}</span>`).join(' ')}</td>
+    <td class="r">${x.o.n}</td><td class="r num">${x.o.W}-${x.o.D}-${x.o.L}</td><td class="r num">${x.o.mw}-${x.o.ml}</td><td>${wrCell(x.o.mw, x.o.mw + x.o.ml)}</td><td class="num muted" style="white-space:nowrap">${esc(fmtShort(x.last))}</td></tr>`).join('');
+
+  const cards = [...SCOUT].sort((a, b) => b.date.localeCompare(a.date)).map(t => {
+    const hist = h2h(t.name);
+    const max = Math.max(1, ...t.players.flatMap(p => p.main.map(m => m[1])));
+    return `<section class="panel scout" id="scout-${norm(t.name)}">
+      <div class="scout-head"><div style="display:grid; gap:4px"><span class="eyebrow">${esc(t.ctx)} · ${esc(fmtShort(t.date))} ${esc(t.time)}</span><h2>${esc(t.name)}</h2></div>
+        <div class="form">${hist.length ? hist.map(s => `<span title="${esc(fmtShort(s.d))}">${pill(res(s))}</span>`).join('') : '<span class="chip">Sin historial con nosotros</span>'}</div></div>
+      <div class="kv"><div><span>Elo medio</span>${esc(t.elo)}</div><div><span>Bans</span>${t.bans.map(esc).join(', ')}</div><div><span>Otros apuntes</span>${t.notes.map(esc).join(', ')}</div>
+        ${t.results.length ? `<div><span>Sus resultados</span>${t.results.map(r => `${esc(r[0])} ${esc(r[1])} vs ${esc(r[2])}`).join(' · ')}</div>` : ''}
+        ${hist.length ? `<div><span>Contra nosotros</span>${hist.map(s => `${s.us}-${s.them} (${esc(fmtShort(s.d))}${s.comp ? ', ' + s.comp : ''})`).join(' · ')}</div>` : ''}</div>
+      <div class="lanes">${t.players.map(p => `<div class="lane"><div class="who"><b>${ROLES[p.role]}</b><small>${esc(p.rank)}</small>${p.ign ? `<small>${esc(p.ign)}</small>` : ''}</div>
+        <div class="mains">${p.main.length ? p.main.map(([c, n]) => `<div class="main">${champ(c)}<div class="bar"><i style="width:${n / max * 100}%"></i></div><span class="num r muted">${n}</span></div>`).join('') : '<span class="muted" style="font-size:.85rem">Sin campeones apuntados como «más jugados»</span>'}
+        <div class="also">También: ${p.more.map(esc).join(', ')}</div></div></div>`).join('')}</div>
+      <p class="note">Las cifras son partidas con cada campeón, como en la ficha del Excel.</p>
+    </section>`;
+  }).join('');
+
+  return `<div class="head"><div><span class="eyebrow">${rows.length} equipos distintos</span><h1>Rivales</h1></div></div>
+    <div class="grid g2">${cards}</div>
+    <section class="panel"><div class="panel-head"><h2>Contra quién hemos jugado</h2><span class="note">Pulsa un equipo para ver sus series</span></div>
+      <div class="scroll"><table><thead><tr><th>Equipo</th><th class="r">Series</th><th class="r">V-E-D</th><th class="r">Mapas</th><th>% mapas</th><th>Último</th></tr></thead><tbody>${table}</tbody></table></div></section>`;
+}
+
+/* ---------------- CAMPEONES ---------------- */
+function renderChamps() {
+  const src = state.champSrc;
+  const seg = [['scrims', `Scrims · ${MAPS_PLAYED.scrims} mapas`], ['liga', `Competición · ${MAPS_PLAYED.liga} mapas`]].map(([k, l]) => `<button data-act="src" data-v="${k}" aria-pressed="${src === k}">${l}</button>`).join('');
+  const roles = [['ALL', 'Todos'], ...Object.entries(ROLES)].map(([k, l]) => `<button data-act="role" data-v="${k}" aria-pressed="${state.role === k}">${l}</button>`).join('');
+
+  let rows = CHAMPS[src].map(([n, r, g, w]) => ({ n, r, g, w, l: g - w, wr: w / g })).filter(x => state.role === 'ALL' || x.r === state.role);
+  const k = state.sort, dir = state.dir;
+  rows.sort((a, b) => (typeof a[k] === 'string' ? a[k].localeCompare(b[k]) : a[k] - b[k]) * dir || b.g - a.g);
+  const th = (key, label, cls = '') => `<th class="${cls}"><button data-act="sort" data-v="${key}" ${state.sort === key ? `aria-sort="${dir < 0 ? 'descending' : 'ascending'}"` : ''}>${label}</button></th>`;
+  const body = rows.map(x => `<tr><td>${champ(x.n)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.g}</td><td class="r">${x.w}</td><td class="r">${x.l}</td><td>${wrCell(x.w, x.g)}</td></tr>`).join('');
+
+  const bans = BANS[src], total = MAPS_PLAYED[src];
+  const shown = state.bansAll ? bans : bans.slice(0, 12);
+  const banHtml = shown.map(([n, c]) => `<div class="ban">${champ(n)}<div class="bar"><i style="width:${c / bans[0][1] * 100}%"></i></div><span class="num r muted">${c} · ${pct(c, total)}%</span></div>`).join('');
+
+  const ptRoles = state.role === 'ALL' ? Object.keys(PICKTYPE) : [state.role];
+  const ptRows = ptRoles.flatMap(r => PICKTYPE[r].map(([n, bg, bw, cg, cw]) => ({ n, r, bg, bw, cg, cw }))).sort((a, b) => (b.bg + b.cg) - (a.bg + a.cg));
+  const ptCell = (w, g) => g ? `<span class="${rateClass(w, g)}">${pct(w, g)}%</span> <span class="muted">de ${g}</span>` : '<span class="muted">—</span>';
+  const ptBody = ptRows.map(x => `<tr><td>${champ(x.n)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.bg + x.cg}</td><td class="r">${ptCell(x.bw, x.bg)}</td><td class="r">${ptCell(x.cw, x.cg)}</td></tr>`).join('');
+
+  return `<div class="head"><div><span class="eyebrow">Lo que jugamos y lo que nos quitan</span><h1>Campeones</h1></div>
+    <div class="controls"><div class="seg" role="group" aria-label="Origen">${seg}</div><div class="seg" role="group" aria-label="Rol">${roles}</div></div></div>
+    <div class="grid g2">
+      <section class="panel"><div class="panel-head"><h2>Nuestros picks</h2><span class="note">${rows.length} campeones · pulsa una columna para ordenar</span></div>
+        <div class="scroll"><table><thead><tr>${th('n', 'Campeón')}${th('r', 'Rol')}${th('g', 'Jugadas', 'r')}${th('w', 'V', 'r')}${th('l', 'D', 'r')}${th('wr', 'Victorias')}</tr></thead><tbody>${body || '<tr><td colspan="6" class="muted">Sin partidas en este rol.</td></tr>'}</tbody></table></div></section>
+      <section class="panel"><div class="panel-head"><h2>Bans que nos hacen</h2><span class="note">Veces y % de los ${total} mapas</span></div>
+        <div class="bans">${banHtml}</div>
+        ${bans.length > 12 ? `<button class="ghost" data-act="bans">${state.bansAll ? 'Ver solo los 12 primeros' : `Ver los ${bans.length}`}</button>` : ''}</section>
+    </div>
+    <section class="panel"><div class="panel-head"><h2>Blind pick o counter pick</h2><span class="note">Competición y scrims juntos (${MAPS_PLAYED.scrims + MAPS_PLAYED.liga} mapas). Verde: 70% o más · rojo: 40% o menos · gris: menos de 3 partidas</span></div>
+      <div class="scroll"><table><thead><tr><th>Campeón</th><th>Rol</th><th class="r">Jugadas</th><th class="r">En blind</th><th class="r">En counter</th></tr></thead><tbody>${ptBody}</tbody></table></div>
+      <p class="note">Los campeones jugados una sola vez están agrupados en el Excel y no salen aquí.</p></section>`;
+}
+
+/* ---------------- JUGADORES ---------------- */
+function renderPlayers() {
+  const chips = (list, cls) => list.length ? `<div class="chips">${list.map(c => `<span class="chip ${cls}">${esc(c)}</span>`).join('')}</div>` : '<span class="muted" style="font-size:.85rem">Nada apuntado</span>';
+  const cards = PLAYERS.map(p => {
+    const g = p.bp[0] + p.cp[0];
+    return `<section class="panel pcard"><div class="pcard-head"><div class="badge">${p.role}</div><div><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]} · ${p.unique} campeones distintos en ${g} mapas</span></div></div>
+      <div class="split"><div><span class="eyebrow">En blind</span><b class="num">${pct(p.bp[1], p.bp[0])}%</b><span class="note num">${p.bp[1]} de ${p.bp[0]} · ${pct(p.bp[0], g)}% de sus mapas</span></div>
+        <div><span class="eyebrow">En counter</span><b class="num">${pct(p.cp[1], p.cp[0])}%</b><span class="note num">${p.cp[1]} de ${p.cp[0]} · ${pct(p.cp[0], g)}% de sus mapas</span></div></div>
+      <div style="display:grid; gap:6px"><span class="eyebrow">Mejores en blind</span>${chips(p.bestBP, 'good')}</div>
+      <div style="display:grid; gap:6px"><span class="eyebrow">Mejores en counter</span>${chips(p.bestCP, 'good')}</div>
+      ${p.avoidBP.length || p.avoidCP.length ? `<div style="display:grid; gap:6px"><span class="eyebrow">Mejor evitar</span>${chips([...p.avoidBP.map(c => c + ' en blind'), ...p.avoidCP.map(c => c + ' en counter')], 'bad')}</div>` : ''}
+      ${(() => { const t = TIER.find(x => x[1] === p.lkk); return t ? `<div class="note">En la LKK${p.guess ? ` (como ${esc(p.lkk)}, supuesto por el rol)` : ''}: KDA <b>${t[7].toFixed(2)}</b> · KP ${Math.round(t[8])}% · ${Math.round(t[10])} daño/min · ${t[2]} mapas</div>` : ''; })()}
+    </section>`;
+  }).join('');
+
+  const head = KARKUP.teamKills.map((k, i) => `<th class="r">Mapa ${i + 1}<br><span style="text-transform:none; letter-spacing:0; font-weight:500">${k} kills</span></th>`).join('');
+  const rowsK = KARKUP.players.map(([name, role, games]) => {
+    const s = games.filter(Boolean).reduce((o, g) => { o.k += g[0]; o.d += g[1]; o.a += g[2]; o.min += g[4]; o.dmg += g[6]; o.vis += g[8]; return o; }, { k: 0, d: 0, a: 0, min: 0, dmg: 0, vis: 0 });
+    const kda = s.d ? (s.k + s.a) / s.d : s.k + s.a;
+    return `<tr><td><b>${esc(name)}</b></td><td class="role">${ROLES[role]}</td>${games.map(g => g ? `<td class="r" title="KP ${g[3]}% · ${g[5]} CS · ${g[6]} de daño · visión ${g[8]}">${g[0]}/${g[1]}/${g[2]}</td>` : '<td class="r muted">—</td>').join('')}
+      <td class="r"><b>${kda.toFixed(2)}</b></td><td class="r">${Math.round(s.dmg / s.min)}</td><td class="r">${(s.vis / s.min).toFixed(2)}</td></tr>`;
+  }).join('');
+
+  return `<div class="head"><div><span class="eyebrow">Hoja «Matchups»: liga y scrims, ${MAPS_PLAYED.scrims + MAPS_PLAYED.liga} mapas</span><h1>Jugadores</h1></div></div>
+    <div class="grid g3">${cards}</div>
+    <section class="panel"><div class="panel-head"><h2>LKK mapa a mapa</h2><span class="note">Hoja «Karkup». K/M/A de cada mapa; pasa el ratón por encima para ver KP, CS y daño</span></div>
+      <div class="scroll"><table><thead><tr><th>Jugador</th><th>Rol</th>${head}<th class="r">KDA</th><th class="r">Daño/min</th><th class="r">Visión/min</th></tr></thead><tbody>${rowsK}</tbody></table></div>
+      <p class="note">Karkup tiene este mismo bloque para cada equipo de la LKK; de ahí salen las medias de la pestaña Tier LKK.</p></section>`;
+}
+
+/* ---------------- TIER LKK ---------------- */
+const fmt1 = n => Number.isInteger(n) ? n : n.toFixed(1);
+function renderTier() {
+  const roles = [['ALL', 'Todos'], ...Object.entries(ROLES)].map(([k, l]) => `<button data-act="trole" data-v="${k}" aria-pressed="${state.tRole === k}">${l}</button>`).join('');
+  const cols = [['p', 'Jugador'], ['team', 'Equipo'], ['r', 'Rol'], ['m', 'Mapas', 'r'], ['kda', 'KDA', 'r'], ['kp', 'KP', 'r'], ['cs', 'CS/min', 'r'], ['dmg', 'Daño/min', 'r'], ['gold', 'Oro/min', 'r'], ['vis', 'Visión/min', 'r']];
+  const all = TIER.map(([team, p, m, r, k, d, a, kda, kp, cs, dmg, gold, vis]) => ({ team, p, m, r, k, d, a, kda, kp, cs, dmg, gold, vis }));
+  const rows = all.filter(x => state.tRole === 'ALL' || x.r === state.tRole);
+  const key = state.tSort, dir = state.tDir;
+  rows.sort((a, b) => (typeof a[key] === 'string' ? a[key].localeCompare(b[key]) : a[key] - b[key]) * dir);
+  const th = ([k, l, c = '']) => `<th class="${c}"><button data-act="tsort" data-v="${k}" ${state.tSort === k ? `aria-sort="${dir < 0 ? 'descending' : 'ascending'}"` : ''}>${l}</button></th>`;
+  const body = rows.map((x, i) => `<tr class="${x.team === TEAM ? 'us' : ''}"><td style="white-space:nowrap"><span class="muted num" style="display:inline-block; width:24px">${i + 1}</span>${esc(x.p)}</td><td style="white-space:nowrap">${esc(x.team)}</td><td class="role">${ROLES[x.r]}</td><td class="r">${x.m}</td>
+    <td class="r" style="white-space:nowrap"><b>${x.kda.toFixed(2)}</b> <span class="muted">${fmt1(x.k)}/${fmt1(x.d)}/${fmt1(x.a)}</span></td><td class="r">${Math.round(x.kp)}%</td><td class="r">${x.cs.toFixed(2)}</td><td class="r">${Math.round(x.dmg)}</td><td class="r">${Math.round(x.gold)}</td><td class="r">${x.vis.toFixed(2)}</td></tr>`).join('');
+
+  const rankIn = (x, k) => { const same = all.filter(t => t.r === x.r); return `${1 + same.filter(t => t[k] > x[k]).length}.º de ${same.length}`; };
+  const tiles = ['Azazel', 'Nazck', 'Sumi', 'Choice', 'KB Sergi'].map(n => all.find(t => t.p === n)).filter(Boolean).map(x => `<div class="tile"><span class="eyebrow">${ROLES[x.r]}</span><b style="font-family:var(--font-display); font-size:1.1rem">${esc(x.p)}</b>
+    <div class="note num">KDA ${x.kda.toFixed(2)} · <b style="color:var(--fg)">${rankIn(x, 'kda')}</b></div><div class="note num">Daño/min ${Math.round(x.dmg)} · ${rankIn(x, 'dmg')}</div><div class="note num">KP ${Math.round(x.kp)}% · ${rankIn(x, 'kp')}</div></div>`).join('');
+
+  return `<div class="head"><div><span class="eyebrow">Hoja «Tier Players» · ${TIER.length} jugadores de la LKK</span><h1>Tier LKK</h1></div>
+    <div class="seg" role="group" aria-label="Rol">${roles}</div></div>
+    <div class="tiles">${tiles}</div>
+    <section class="panel"><div class="panel-head"><h2>Todos los jugadores</h2><span class="note">Medias por mapa · pulsa una columna para ordenar · en naranja, los vuestros</span></div>
+      <div class="scroll"><table><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+      <p class="note">«Mapas» es el número entre paréntesis que pone el Excel junto al nombre; sin número, los mapas que ha jugado su equipo.</p></section>`;
+}
+
+/* ---------------- META Y POOL ---------------- */
+function ourChamp(name) { let g = 0, w = 0; ['scrims', 'liga'].forEach(s => CHAMPS[s].forEach(c => { if (norm(c[0]) === norm(name)) { g += c[2]; w += c[3]; } })); return g ? { g, w } : null; }
+function renderMeta() {
+  const R = Object.keys(ROLES);
+  const header = '<div></div>' + R.map(r => `<div class="bh">${ROLES[r]}</div>`).join('');
+  const board = META.tiers.map(([tier, byRole]) => `<div class="tier">${tier}</div>` + R.map(r => `<div class="cell">${byRole[r].map(([n, pr, wr, tr]) => {
+    const o = ourChamp(n);
+    return `<div class="mc">${champ(n)}<span class="stats">${pr}% presencia${tr ? ` <span class="tag ${tr}" title="${tr === 'up' ? 'Subiendo' : 'Bajando'}">${tr === 'up' ? '▲' : '▼'}</span>` : ''} · ${wr}% vict.${o ? `<br><span class="ours">Vosotros: ${o.g} mapas, ${pct(o.w, o.g)}%</span>` : ''}</span></div>`;
+  }).join('') || '<span class="muted" style="font-size:.75rem">—</span>'}</div>`).join('')).join('');
+  const blind = R.map(r => `<div><h3 style="margin-bottom:8px">${ROLES[r]}</h3><ol>${META.blind[r].map(([n, p]) => `<li>${champ(n)}<span class="num muted">${p}%</span></li>`).join('')}</ol></div>`).join('');
+  const lists = META.lists.map(([title, byRole]) => `<section class="panel"><div class="panel-head"><h2>${title}</h2><span class="note">«En alza» y «flojo» son los 🔥 y 💩 del Excel</span></div>
+    <div class="ranks">${R.map(r => `<div><h3 style="margin-bottom:8px">${ROLES[r]}</h3><ol>${byRole[r].map(x => { const n = x.replace(/[*!]$/, ''); const tag = x.endsWith('*') ? '<span class="tag hot">en alza</span>' : x.endsWith('!') ? '<span class="tag cold">flojo</span>' : '<span></span>'; return `<li>${champ(n)}${tag}</li>`; }).join('')}</ol></div>`).join('')}</div></section>`).join('');
+  const pool = '<div></div>' + R.map(r => `<div class="bh">${ROLES[r]}</div>`).join('') + ['SS', 'S', 'A', 'B'].map(t => `<div class="tier" style="justify-content:center">${t}</div>` + R.map(() => '<div class="cell">vacío</div>').join('')).join('');
+  const sugg = PLAYERS.map(p => `<div style="display:grid; gap:6px"><span class="eyebrow">${ROLES[p.role]} · ${esc(p.name)}</span><div class="chips">${p.bestBP.map(c => `<span class="chip good">${esc(c)}</span>`).join('')}</div></div>`).join('');
+
+  return `<div class="head"><div><span class="eyebrow">Hoja «Meta Comp» · ${esc(META.patch)}</span><h1>Meta y pool</h1></div></div>
+    <section class="panel"><div class="panel-head"><h2>Cómo está el meta</h2><span class="note">Presencia y % de victorias de la hoja; debajo, cómo os va a vosotros con ese campeón</span></div>
+      <div class="scroll"><div class="board">${header}${board}</div></div></section>
+    <section class="panel"><div class="panel-head"><h2>Blind picks más seguros</h2>${META.blindNote ? `<span class="note">En la hoja: ${esc(META.blindNote)}</span>` : ''}</div><div class="ranks">${blind}</div></section>
+    ${lists}
+    <section class="panel"><div class="panel-head"><h2>Champ pool del equipo</h2><span class="chip warn">Sin datos todavía</span></div>
+      <p class="note" style="margin:0">La pestaña Champ Pool tiene las fórmulas que pintan la imagen de cada campeón, pero ningún nombre escrito. Además apuntan a las imágenes del parche 12.17, donde no existen Ambessa, Aurora, Zaahen ni Yunara. En la web cada jugador colocaría aquí sus campeones.</p>
+      <div class="scroll"><div class="pool">${pool}</div></div>
+      <div style="display:grid; gap:10px"><h3>Para rellenarlo: lo que mejor os funciona en blind</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:14px">${sugg}</div><p class="note" style="margin:0">Sale de la hoja Matchups.</p></div></section>`;
+}
+
+/* ---------------- SOLOQ ---------------- */
+function renderSoloq() {
+  const cards = SOLOQ.players.map(p => {
+    const n = p.games.length, w = p.games.filter(g => g[1] === 'W').length;
+    const st = p.games.filter(g => g.length > 2);
+    const s = st.reduce((o, g) => { o.k += g[2]; o.d += g[3]; o.a += g[4]; if (g[5] != null && g[6]) { o.cs += g[5]; o.min += g[6]; } return o; }, { k: 0, d: 0, a: 0, cs: 0, min: 0 });
+    const kda = st.length ? (s.d ? (s.k + s.a) / s.d : s.k + s.a).toFixed(2) : '—';
+    const csm = s.min ? (s.cs / s.min).toFixed(1) : '—';
+    const assigned = [...p.main, ...p.counters].map(norm);
+    const off = assigned.length ? [...new Set(p.games.map(g => g[0]).filter(c => !assigned.includes(norm(c))))] : [];
+    const hasVis = p.games.some(g => g[8] != null);
+    const rows = p.games.map((g, i) => `<tr><td class="muted">${i + 1}</td><td>${champ(g[0])}${g[7] ? ` <span class="chip">${esc(g[7])}</span>` : ''}</td><td>${pill(g[1])}</td>
+      <td class="r">${g.length > 2 ? `${g[2]}/${g[3]}/${g[4]}` : '<span class="muted">—</span>'}</td><td class="r">${g[5] != null && g[6] ? (g[5] / g[6]).toFixed(1) : '<span class="muted">—</span>'}</td>${hasVis ? `<td class="r">${g[8] ?? '—'}</td>` : ''}</tr>`).join('');
+    return `<section class="panel sq"><div class="pcard-head"><div class="badge">${p.role}</div><div><h2>${esc(p.name)}</h2><span class="note">${ROLES[p.role]}</span></div></div>
+      <div class="goal"><div class="panel-head"><span class="eyebrow">Objetivo de la semana</span><span class="num note"><b style="color:var(--fg)">${n}</b> de ${SOLOQ.target} partidas</span></div><div class="bar"><i style="width:${Math.min(100, n / SOLOQ.target * 100)}%"></i></div></div>
+      <div class="split"><div><span class="eyebrow">Victorias</span><b class="num">${w}-${n - w}</b><span class="note">${pct(w, n)}%</span></div><div><span class="eyebrow">KDA · CS/min</span><b class="num">${kda}</b><span class="note num">${csm} CS/min</span></div></div>
+      ${p.main.length ? `<div style="display:grid; gap:6px"><span class="eyebrow">Principales asignados</span><div class="chips">${p.main.map(c => `<span class="chip good">${esc(c)}</span>`).join('')}</div></div>
+        <div style="display:grid; gap:6px"><span class="eyebrow">Counters</span><div class="chips">${p.counters.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div></div>` : '<span class="note">Sin campeones asignados en la hoja.</span>'}
+      ${off.length ? `<div class="note">Fuera de lo asignado: ${off.map(esc).join(', ')}</div>` : ''}
+      ${p.note ? `<blockquote class="quote">${esc(p.note)}</blockquote>` : ''}
+      <div class="scroll"><table><thead><tr><th>#</th><th>Campeón</th><th></th><th class="r">K/M/A</th><th class="r">CS/min</th>${hasVis ? '<th class="r">Visión</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+    </section>`;
+  }).join('');
+  const tot = SOLOQ.players.reduce((n, p) => n + p.games.length, 0);
+  return `<div class="head"><div><span class="eyebrow">Hoja «Soloq» · ${esc(SOLOQ.week)}</span><h1>SoloQ</h1></div><span class="note">${tot} partidas entre los cinco · objetivo ${SOLOQ.target} por cabeza</span></div>
+    <div class="grid g3">${cards}</div>
+    <p class="note">Con la API de Riot y el Riot ID de cada uno, estas partidas se apuntarían solas, con campeón, K/M/A, CS y visión.</p>`;
+}
+
+/* ---------------- DISPONIBILIDAD ---------------- */
+function renderAvail() {
+  const days = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  const filled = AVAIL.people.filter(p => p[1]);
+  const head = '<div></div>' + days.map(d => `<div class="h">${d}</div>`).join('');
+  let team = head;
+  AVAIL.hours.forEach((h, hi) => {
+    team += `<div class="t">${h}</div>`;
+    for (let di = 0; di < 7; di++) {
+      const yes = filled.filter(p => p[1][hi][di] === 'g').map(p => p[0]);
+      const all = yes.length === filled.length;
+      team += `<div class="c ${all ? 'g' : yes.length ? 'x' : 'r'}" title="${esc(yes.join(', ') || 'Nadie')}">${yes.length}/${filled.length}</div>`;
+    }
+  });
+  const each = AVAIL.people.map(([name, grid]) => {
+    let g = head;
+    AVAIL.hours.forEach((h, hi) => { g += `<div class="t">${h}</div>`; for (let di = 0; di < 7; di++) { const v = grid ? grid[hi][di] : null; g += `<div class="c ${v === 'g' ? 'g' : v === 'r' ? 'r' : 'x'}" title="${v === 'g' ? 'Puede' : v === 'r' ? 'No puede' : 'Sin rellenar'}"></div>`; } });
+    return `<section class="panel"><div class="panel-head"><h3>${esc(name)}</h3>${grid ? '' : '<span class="chip warn">Sin rellenar</span>'}</div><div class="avail">${g}</div></section>`;
+  }).join('');
+  const missing = AVAIL.people.filter(p => !p[1]).map(p => p[0]);
+  return `<div class="head"><div><span class="eyebrow">${esc(AVAIL.week)}</span><h1>Disponibilidad</h1></div>
+    <div class="legend"><span><i style="background:var(--win-soft)"></i>Puede</span><span><i style="background:var(--loss-soft)"></i>No puede</span><span><i style="background:var(--surface-2)"></i>Sin rellenar</span></div></div>
+    ${missing.length ? `<div class="alert"><b>Faltan por rellenar:</b> ${missing.map(esc).join(' y ')}. El cuadro del equipo cuenta solo a quien ha rellenado.</div>` : ''}
+    <section class="panel"><div class="panel-head"><h2>Cuándo podemos todos</h2><span class="note">En verde, las horas en que pueden los ${filled.length} que han rellenado</span></div><div class="avail" style="max-width:640px">${team}</div></section>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))">${each}</div>
+    <p class="note">En el Excel la disponibilidad se marca pintando las celdas de verde o rojo.</p>`;
+}
+
+/* ---------------- router ---------------- */
+const VIEWS = { inicio: renderHome, partidos: renderMatches, rivales: renderRivals, tier: renderTier, campeones: renderChamps, meta: renderMeta, jugadores: renderPlayers, soloq: renderSoloq, disponibilidad: renderAvail };
+function route() {
+  let r = location.hash.slice(1);
+  if (!VIEWS[r]) r = 'inicio';
+  document.querySelectorAll('.nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + r ? 'page' : 'false'));
+  document.getElementById('view').innerHTML = VIEWS[r]();
+}
+function rerender() { const y = window.scrollY; route(); window.scrollTo(0, y); }
+window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const v = t.dataset.v;
+  switch (t.dataset.act) {
+    case 'go': location.hash = t.dataset.to; break;
+    case 'rival': state.q = t.dataset.name; state.type = 'all'; if (location.hash === '#partidos') rerender(); else location.hash = 'partidos'; break;
+    case 'type': state.type = v; rerender(); break;
+    case 'clear': state.q = ''; state.type = 'all'; rerender(); break;
+    case 'src': state.champSrc = v; state.bansAll = false; rerender(); break;
+    case 'role': state.role = v; rerender(); break;
+    case 'sort': if (state.sort === v) state.dir *= -1; else { state.sort = v; state.dir = (v === 'n' || v === 'r') ? 1 : -1; } rerender(); break;
+    case 'bans': state.bansAll = !state.bansAll; rerender(); break;
+    case 'trole': state.tRole = v; rerender(); break;
+    case 'tsort': if (state.tSort === v) state.tDir *= -1; else { state.tSort = v; state.tDir = ['p', 'team', 'r'].includes(v) ? 1 : -1; } rerender(); break;
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { state.q = e.target.value; document.getElementById('mlist').innerHTML = matchList(); }
+});
+route();
+}
+</script>
+<script>
+// Los datos del Excel van cifrados (AES-GCM) con una clave que sale de la contraseña del equipo.
+// Sin la contraseña no se pueden leer. Si se marca «Recordarla», se guarda la clave (no la contraseña) en este navegador.
+(() => {
+  const STORE = 'solari-hub-key';
+  const P = JSON.parse(document.getElementById('payload').textContent);
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const toB64 = u => btoa(String.fromCharCode(...u));
+  async function derive(pw) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(P.salt), iterations: P.iter }, base, 256));
+  }
+  async function open(raw) {
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(P.iv) }, key, b64(P.ct));
+    const text = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return JSON.parse(text);
+  }
+  function show(D) {
+    document.body.classList.remove('locked');
+    const when = new Date(D.UPDATED);
+    document.getElementById('updated').textContent = `Datos del Excel del ${when.toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Se actualizan solos cada media hora, de 9:00 a 1:00.`;
+    startApp(D);
+  }
+  document.getElementById('logout').addEventListener('click', () => { localStorage.removeItem(STORE); location.reload(); });
+  const form = document.getElementById('gate-form'), err = document.getElementById('gate-err');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = form.querySelector('.go'); btn.disabled = true; err.textContent = '';
+    try {
+      const raw = await derive(document.getElementById('pw').value);
+      const D = await open(raw);
+      if (document.getElementById('remember').checked) localStorage.setItem(STORE, toB64(raw));
+      show(D);
+    } catch { err.textContent = 'Contraseña incorrecta.'; btn.disabled = false; }
+  });
+  const saved = localStorage.getItem(STORE);
+  if (saved) open(b64(saved)).then(show, () => localStorage.removeItem(STORE));
+})();
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,58 @@
+name: Publicar web
+
+on:
+  # Cada 30 minutos de 9:00 a 1:00 (hora de España en invierno). Las horas van en UTC.
+  schedule:
+    - cron: '*/30 8-23 * * *'
+  # Botón «Run workflow» en GitHub para actualizar al momento
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.build.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Leer el Excel y generar la web
+        id: build
+        run: node scripts/build.mjs
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          # Si la web publicada ya tiene estos datos, no se vuelve a publicar
+          LIVE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.build.outputs.changed == 'true'
+        with:
+          path: dist
+
+  publicar:
+    needs: generar
+    if: needs.generar.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

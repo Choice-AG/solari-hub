@@ -1,0 +1,12 @@
+{
+  "name": "solari-hub",
+  "private": true,
+  "type": "module",
+  "description": "Web del equipo Solari eSports con los datos del Excel, protegida con contraseña",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node test/check.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

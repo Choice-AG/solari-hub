@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.cache/
+*.local.json
+.env
+# Claves de Google: nunca al repositorio
+*service-account*.json
+*-key.json

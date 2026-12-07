@@ -1,0 +1,65 @@
+// Lee el Excel con una cuenta de servicio de Google (solo lectura).
+// La clave de la cuenta llega en la variable de entorno GOOGLE_SERVICE_ACCOUNT (el JSON entero).
+import { createSign } from 'node:crypto';
+
+export const TABS = [
+  'Calendario', 'Horarios semanales', 'Soloq', 'LKK', 'Rival LKK', 'ACE', 'Rival ACE', 'Scrims',
+  'Champ Pool', 'Meta Comp', 'Datos Scrims', 'Matchups', 'Datos Ligas', 'Karkup', 'Tier Players',
+];
+const COLOR_TABS = { 'Horarios semanales': 'A1:L80' };
+
+const b64url = x => Buffer.from(x).toString('base64url');
+
+async function accessToken(creds) {
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64url(JSON.stringify({
+    iss: creds.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+    aud: creds.token_uri || 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600,
+  }));
+  const sig = createSign('RSA-SHA256').update(`${head}.${claim}`).sign(creds.private_key, 'base64url');
+  const res = await fetch(creds.token_uri || 'https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
+  });
+  if (!res.ok) throw new Error(`Google no ha dado acceso (${res.status}): ${await res.text()}`);
+  return (await res.json()).access_token;
+}
+
+export async function fetchSheet(spreadsheetId, credsJson) {
+  if (!spreadsheetId) throw new Error('Falta SHEET_ID (el identificador del Excel, lo que va entre /d/ y /edit en su enlace).');
+  if (!credsJson) throw new Error('Falta GOOGLE_SERVICE_ACCOUNT (el JSON de la cuenta de servicio).');
+  const creds = JSON.parse(credsJson);
+  const token = await accessToken(creds);
+  const api = async path => {
+    const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}${path}`, { headers: { authorization: `Bearer ${token}` } });
+    if (res.status === 403 || res.status === 404) throw new Error(`Sin acceso al Excel (${res.status}). ¿Está compartido con ${creds.client_email} como lector?`);
+    if (!res.ok) throw new Error(`Error leyendo el Excel (${res.status}): ${await res.text()}`);
+    return res.json();
+  };
+  const meta = await api('?fields=sheets.properties.title');
+  const present = meta.sheets.map(s => s.properties.title);
+  const wanted = TABS.filter(t => present.includes(t));
+  const q = new URLSearchParams({ valueRenderOption: 'FORMATTED_VALUE', majorDimension: 'ROWS' });
+  wanted.forEach(t => q.append('ranges', `'${t.replace(/'/g, "''")}'`));
+  const vals = await api(`/values:batchGet?${q}`);
+  const tabs = {};
+  vals.valueRanges.forEach((vr, i) => { tabs[wanted[i]] = vr.values || []; });
+
+  const colors = {};
+  for (const [tab, range] of Object.entries(COLOR_TABS)) {
+    if (!present.includes(tab)) continue;
+    const cq = new URLSearchParams({ ranges: `'${tab}'!${range}`, fields: 'sheets(data(startRow,startColumn,rowData(values(effectiveFormat(backgroundColor)))))' });
+    const data = (await api(`?${cq}`)).sheets?.[0]?.data?.[0] || {};
+    const r0 = data.startRow || 0, c0 = data.startColumn || 0, grid = [];
+    (data.rowData || []).forEach((row, i) => {
+      grid[r0 + i] = [];
+      (row.values || []).forEach((v, j) => {
+        const bg = v.effectiveFormat?.backgroundColor;
+        grid[r0 + i][c0 + j] = bg ? '#' + ['red', 'green', 'blue'].map(k => Math.round((bg[k] || 0) * 255).toString(16).padStart(2, '0')).join('') : null;
+      });
+    });
+    colors[tab] = grid;
+  }
+  return { fetchedAt: new Date().toISOString(), tabs, colors };
+}
