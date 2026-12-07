@@ -94,6 +94,16 @@ Si cambias el código del puente (por ejemplo, al actualizar este repositorio): 
 
 La web comprueba la versión del puente: si para guardar replays hace falta uno más nuevo, lo dice al pulsar **Guardar en el Excel**.
 
+#### Publicación automática cada media hora
+
+Las ejecuciones programadas de GitHub no llegan a lanzarse, así que es el puente el que le pide a GitHub que publique, cada 30 minutos de 9:00 a 1:00 (hora de España).
+
+1. En GitHub: **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Nombre `solari-hub publicar`, caducidad 1 año, **Only select repositories → Choice-AG/solari-hub**, y en **Permissions → Actions: Read and write** (nada más). Genera el token y cópialo.
+2. En el proyecto del puente en <https://script.google.com/>: pega otra vez el contenido de [puente/puente.gs](puente/puente.gs) y guarda. Luego **Configuración del proyecto → Propiedades del script** → añade `GITHUB_TOKEN` y pega el token.
+3. En el editor, elige la función `activarPublicacion` y pulsa **Ejecutar**. Acepta los permisos nuevos (conectarse a GitHub y ejecutarse sola). Lanza ya una publicación y deja el activador puesto; se ve en **Activadores** (el reloj).
+
+No hace falta una implementación nueva. Si el token caduca o falla, Google te avisa por correo. Para quitarla, ejecuta `pararPublicacion`.
+
 ### 4. SoloQ desde Riot (opcional)
 
 Sin esto, **Jugadores → SoloQ** sale de la pestaña «Soloq» del Excel, rellenada a mano. Con esto, las partidas de la semana y la liga de cada uno salen solas de la API de Riot cada media hora.

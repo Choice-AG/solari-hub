@@ -6,6 +6,7 @@
 // Propiedades del script (Configuración del proyecto → Propiedades del script):
 //   SHEET_ID  el identificador del Excel (lo que va entre /d/ y /edit en su enlace)
 //   TOKEN     la clave del puente (la misma que el secreto BRIDGE_TOKEN de GitHub)
+//   GITHUB_TOKEN  (opcional) token de GitHub para publicar la web cada media hora: ver «Publicación automática» abajo
 //
 // Si cambias este código: Implementar → Gestionar implementaciones → editar (lápiz) → Versión: nueva.
 
@@ -160,4 +161,43 @@ function remove(ss, name, id) {
     sh.deleteRows(drop[j], k - j + 1);
     k = j - 1;
   }
+}
+
+// ── Publicación automática cada media hora ──
+// Las ejecuciones programadas de GitHub no llegan a lanzarse, así que es este script el que le pide a GitHub
+// que vuelva a publicar la web, cada 30 minutos de 9:00 a 1:00 (hora de España).
+// Necesita la propiedad del script GITHUB_TOKEN: un token de GitHub de grano fino, solo para este repositorio,
+// con el permiso «Actions: Read and write». Para ponerlo en marcha, ejecuta una vez activarPublicacion desde el editor;
+// para quitarlo, pararPublicacion. No hace falta una implementación nueva: los activadores usan el código guardado.
+const REPO = 'Choice-AG/solari-hub', WORKFLOW = 'publicar.yml';
+
+function publicar() {
+  const hour = Number(Utilities.formatDate(new Date(), 'Europe/Madrid', 'H'));
+  if (hour >= 1 && hour < 9) return; // de noche no
+  lanzar_();
+}
+
+function lanzar_() {
+  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) throw new Error('Falta la propiedad del script GITHUB_TOKEN');
+  const res = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/actions/workflows/' + WORKFLOW + '/dispatches', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    payload: JSON.stringify({ ref: 'main' }),
+  });
+  const code = res.getResponseCode();
+  if (code === 401) throw new Error('GitHub no acepta el token (401): ha caducado o está mal copiado. Crea otro y cambia GITHUB_TOKEN.');
+  if (code === 403 || code === 404) throw new Error('El token no tiene permiso (' + code + '): necesita acceso a ' + REPO + ' con «Actions: Read and write».');
+  if (code !== 204) throw new Error('GitHub responde ' + code + ': ' + res.getContentText().slice(0, 300));
+}
+
+function activarPublicacion() {
+  pararPublicacion();
+  lanzar_(); // prueba el token ahora mismo, aunque sea de noche
+  ScriptApp.newTrigger('publicar').timeBased().everyMinutes(30).create();
+  Logger.log('Listo: GitHub publicará la web cada 30 minutos de 9:00 a 1:00. Acabo de lanzar una publicación.');
+}
+
+function pararPublicacion() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'publicar').forEach(t => ScriptApp.deleteTrigger(t));
 }
