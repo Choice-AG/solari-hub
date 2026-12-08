@@ -371,7 +371,7 @@ function drawEditor() {
   const foot = c.fields ? `<footer>${me ? `<span class="note">Se guarda como <b>${esc(me)}</b> · <button type="button" class="linkish" data-act="whoreset">no soy yo</button></span>` : whoPicker()}
       <div class="ed-actions">${c.remove ? `<button type="button" class="ghost danger" data-act="edremove">${esc(c.remove.label)}</button>` : ''}${c.restore?.length ? `<button type="button" class="ghost" data-act="edrestore">Volver a lo del Excel</button>` : ''}<button class="go-btn"${live.busy ? ' disabled' : ''}>${esc(c.saveLabel || 'Guardar')}</button></div></footer>` : '';
   d.innerHTML = `<form class="ed" data-form="editor" novalidate>
-    <header><div><span class="eyebrow">${c.kicker || ''}</span><h2>${esc(c.title)}</h2></div><button type="button" class="x" data-act="edclose" aria-label="Cerrar">×</button></header>
+    <header><div><span class="eyebrow">${c.kicker || ''}</span><h2>${esc(c.title)}</h2></div><div class="ed-hbtns">${c.link ? `<button type="button" class="ghost ed-link" data-act="copylink" data-link="${esc(c.link)}">Copiar enlace</button>` : ''}<button type="button" class="x" data-act="edclose" aria-label="Cerrar">×</button></div></header>
     <div class="ed-body">${body}</div>${foot}</form>${teamList()}${champList()}`;
 }
 async function submitEditor(form) {
@@ -442,9 +442,9 @@ function eventEditor(e, pre = {}) {
     kicker: 'Calendario', title: 'Añadir al calendario',
     fields: [
       { name: 'Fecha', type: 'date', value: pre.d || isoOf(TODAY) },
-      { name: 'Qué', type: 'select', options: Object.keys(EVENT_KINDS), value: 'Entrenamiento' },
+      { name: 'Qué', type: 'select', options: Object.keys(EVENT_KINDS), value: EVENT_KINDS[pre.k] ? pre.k : 'Entrenamiento' },
       { name: 'Texto', value: '', placeholder: 'Opcional: «vs Team X», «Revisión de VOD»…', list: 'team-list' },
-      { name: 'Hora', type: 'time', value: '' },
+      { name: 'Hora', type: 'time', value: /^\d{2}:\d{2}$/.test(pre.h || '') ? pre.h : '' },
     ],
     note: 'Se guarda aparte, en la pestaña «Desde la web»: el Calendario del Excel no se toca.',
     check: v => !toIso(v.Fecha) ? 'Falta la fecha' : v['Qué'] === 'Otro' && !v.Texto ? 'Escribe qué es' : '',
@@ -648,7 +648,7 @@ document.addEventListener('click', async e => {
       break;
     case 'addserie': openEditor(serieEditor(null, t.dataset.r ? { d: t.dataset.d, r: t.dataset.r, comp: t.dataset.comp } : {})); break;
     case 'edserie': openEditor(serieEditor(SERIES[i])); break;
-    case 'addev': openEditor(eventEditor(null, { d: t.dataset.d })); break;
+    case 'addev': openEditor(eventEditor(null, { d: t.dataset.d, k: t.dataset.k, h: t.dataset.h })); break;
     case 'edev': openEditor(eventEditor(EVENTS[i])); break;
     case 'edsoloq': openEditor(soloqEditor(i)); break;
     case 'edtarget': openEditor(targetEditor()); break;
