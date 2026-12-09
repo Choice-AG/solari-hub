@@ -328,7 +328,7 @@ details.scout:not([open]) { gap: 0; }
 .sum-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--line); justify-self: start; background: var(--surface); }
 .sum-tabs button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: .82rem; color: var(--muted); }
 .sum-tabs button:hover { color: var(--fg); }
-.sum-tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; font-style: italic; box-shadow: 0 0 14px var(--accent-soft); }
+.sum-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-style: italic; box-shadow: 0 0 14px var(--accent-soft); }
 /* Equipo encima de cada marcador */
 .team-tag { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .team-tag b { font-family: var(--font-display); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
@@ -555,6 +555,7 @@ textarea.search, .ed-field .search { border-radius: 10px; }
 .ghost:hover { border-color: var(--accent); color: var(--accent); }
 .linkbtn:hover { color: var(--accent); }
 .pen:hover { color: var(--on-accent); background: var(--accent); }
+.ghost.tool-btn, .ghost.tool-btn:hover { color: var(--on-accent); }
 
 /* paneles: casi negros, borde fino; las tarjetas destacadas, con el borde amarillo */
 .panel { background: rgba(17,17,17,.88); border: 1px solid rgba(255,255,255,.08); border-radius: var(--radius); padding: 20px; }
