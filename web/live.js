@@ -79,17 +79,30 @@ function parseReplays(rows) {
     };
   }).filter(Boolean);
 }
-// Partidas guardadas con la misma forma que una replay leída del archivo (para dibujar el mismo resumen)
+// Partidas guardadas con la misma forma que una replay leída del archivo (para dibujar el mismo resumen).
+// Encima, lo cambiado en la web (rival, fecha, tipo: filas «Replay» de «Desde la web»; las de «Replays» no se tocan),
+// y la serie a la que pertenece: la del mismo día contra el mismo rival
 function savedGames() {
   const by = REPLAYS.reduce((m, r) => m.set(r.id, [...(m.get(r.id) || []), r]), new Map());
+  const edits = latestOf('Replay');
   return [...by.values()].map(rows => {
     const ours = rows.find(r => r.team === 'us') || rows[0];
     const teams = {};
     rows.forEach(r => { teams[r.side] ||= r.obj; });
-    return {
+    const g = {
       id: ours.id, date: ours.date, rival: ours.rival, type: ours.type, min: ours.min, us: ours.side, win: ours.win, saved: true, teams,
       players: rows.map(r => ({ ...r, team: r.side })),
     };
+    g.orig = { rival: g.rival, date: g.date, type: g.type }; g.edits = {};
+    edits.filter(w => norm(w.para) === norm(g.id)).forEach(w => {
+      if (w.field === 'Rival') { if (w.value) g.rival = knownTeam(w.value); }
+      else if (w.field === 'Fecha') { if (toIso(w.value)) g.date = toIso(w.value); }
+      else if (w.field === 'Tipo') g.type = compOf(w.value) || 'Scrim';
+      else return;
+      g.edits[w.field] = w;
+    });
+    g.serie = SERIES.find(s => s.d === g.date && sameTeam(s.r, g.rival)) || null;
+    return g;
   }).sort((a, b) => b.date.localeCompare(a.date));
 }
 function parseWeb(rows) {
@@ -474,6 +487,26 @@ function eventEditor(e, pre = {}) {
     restore: e.web ? null : all,
   };
 }
+// Partida guardada: rival, fecha y tipo. Con el mismo rival y día que una serie, se junta con ella
+function replayEditor(g) {
+  const all = WEB.filter(w => w.type === 'Replay' && norm(w.para) === norm(g.id));
+  const day = [...new Set(SERIES.filter(s => s.d === g.date).map(s => s.r))];
+  return {
+    kicker: 'Partida guardada · Replays', title: `${g.rival || 'Rival sin poner'} · ${fmtShort(g.date)}`,
+    fields: [
+      { name: 'Rival', value: g.rival, required: true, placeholder: 'Nombre del equipo', orig: g.orig.rival,
+        ...(day.length ? { suggest: day, hint: 'Arriba, los rivales de las series de ese día: elige uno para juntar la partida con su serie.' }
+          : { list: 'team-list', hint: 'Ese día no hay ninguna serie apuntada. Con el mismo rival y día que una serie, la partida se junta con ella.' }) },
+      { name: 'Fecha', type: 'date', value: g.date, orig: g.orig.date, origLabel: showDate(g.orig.date) },
+      { name: 'Tipo', suggest: TYPES(), value: g.type, orig: g.orig.type, placeholder: 'Scrim, LKK, ACE…' },
+    ],
+    note: 'Se guarda aparte, en la pestaña «Desde la web»: las filas de la partida en «Replays» no se tocan.',
+    check: v => !v.Rival ? 'Pon el rival' : !toIso(v.Fecha) ? 'Falta la fecha' : '',
+    rows: (v, changed) => changed.map(f => webRow('Replay', g.id, '', f.name, f.name === 'Fecha' ? toDmy(v.Fecha) : v[f.name])),
+    ok: 'Partida cambiada ✓',
+    restore: all,
+  };
+}
 function soloqEditor(i) {
   const p = SOLOQ.players[i], b = BASE_SOLOQ[i] || { main: [], counters: [], note: '' };
   return {
@@ -563,6 +596,7 @@ function describe(w) {
     case 'Rival': return `Ficha de <b>${esc(w.para)}</b>: ${esc(f)} → <b>${esc(val)}</b>`;
     case 'Scouting': return `Apunte sobre <b>${esc(w.para)}</b>: ${esc(w.field)} ${esc(w.value)}`;
     case 'Disponibilidad': return `Disponibilidad de <b>${esc(w.para)}</b> (${esc(w.field.replace(/^S/, 's'))})`;
+    case 'Replay': return `Partida guardada <b>${esc(w.para)}</b>: ${esc(f)} → <b>${esc(val)}</b>`;
     default: return `${esc(w.type)}: ${esc(w.para)} ${esc(w.field)} ${esc(w.value)}`;
   }
 }
@@ -651,6 +685,7 @@ document.addEventListener('click', async e => {
     case 'addev': openEditor(eventEditor(null, { d: t.dataset.d, k: t.dataset.k, h: t.dataset.h })); break;
     case 'edev': openEditor(eventEditor(EVENTS[i])); break;
     case 'edsoloq': openEditor(soloqEditor(i)); break;
+    case 'edreplay': { const g = savedGames().find(x => x.id === t.dataset.id); if (g) openEditor(replayEditor(g)); break; }
     case 'edtarget': openEditor(targetEditor()); break;
     case 'edrival': openEditor(rivalEditor(i)); break;
     case 'addnote': openEditor(noteEditor(t.dataset.r || '')); break;

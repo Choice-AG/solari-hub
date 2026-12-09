@@ -130,6 +130,26 @@ const thousands = n => Math.round(n || 0).toLocaleString('es-ES');
 const kdaOf = p => (p.k + p.a) / Math.max(1, p.d);
 const isOurs = (g, p) => p.team === g.us && OUR_NAMES.has(norm(p.name));
 const SUM_TABS = [['res', 'Resumen'], ['graf', 'Gráficas'], ['mas', 'Más datos']];
+// Orden de las partidas de una serie: el número de la partida (el nombre del archivo) va subiendo
+const gameNum = id => +(String(id).match(/(\d+)\D*$/)?.[1] || 0);
+const serieKey = s => `${s.d}|${norm(s.r)}`;
+const serieTag = s => `${s?.comp || 'Scrim'}${s?.f ? ' ' + s.f : ''}`;
+// Partidas por serie: las de una serie apuntada, juntas y en orden; las que no casan con ninguna, por día y rival
+function gameGroups(games) {
+  const m = new Map();
+  games.forEach(g => {
+    const s = g.serie, k = s ? serieKey(s) : `${g.date}|${norm(g.rival)}|suelta`;
+    if (!m.has(k)) m.set(k, { k, s, date: s?.d || g.date, rival: s?.r || g.rival || 'Rival sin poner', games: [] });
+    m.get(k).games.push(g);
+  });
+  const list = [...m.values()];
+  list.forEach(x => {
+    x.games.sort((a, b) => gameNum(a.id) - gameNum(b.id) || a.id.localeCompare(b.id));
+    x.comp = x.s ? x.s.comp : (compOf(x.games[0].type) || null);
+    x.games.forEach((g, i) => { g.map = i + 1; g.tag = `${x.s ? serieTag(x.s) : (g.type || 'Scrim')} · Mapa ${i + 1}`; });
+  });
+  return list.sort((a, b) => b.date.localeCompare(a.date) || a.rival.localeCompare(b.rival));
+}
 
 // Cabecera de la partida: los dos equipos frente a frente, las kills en grande y la comparación de objetivos
 function hud(g) {
@@ -149,7 +169,7 @@ function hud(g) {
     ['Heraldos', T.heralds, R.heralds], ['Larvas', T.grubs, R.grubs], ['Inhibidores', T.inhibs, R.inhibs]];
   return `<div class="hud">
     ${team(g.us, TEAM, 'mine')}
-    <div class="hud-score"><span class="tag">${esc(g.type || 'Scrim')}</span>
+    <div class="hud-score"><span class="tag">${esc(g.tag || g.type || 'Scrim')}</span>
       <div class="hud-kills num"><b class="${g.win ?? wonBy(g) ? 'lead' : ''}">${kills(g.us)}</b><i>–</i><b class="${g.win ?? wonBy(g) ? '' : 'lead'}">${kills(them)}</b></div>
       <span class="hud-time num">${g.min ? mmss(g.min) : ''}</span></div>
     ${team(them, g.rival || 'Rival', 'theirs')}
@@ -218,13 +238,26 @@ function gameSummary(g, key) {
 function renderReplays() {
   const saved = savedGames();
   const inSheet = new Set(saved.map(g => g.id));
+  // Por serie, con filtro por tipo (el mismo que en Series) y por una serie concreta
+  const groups = gameGroups(saved);
+  const typeOk = x => state.type === 'all' || (state.type === 'comp' ? !!x.comp : state.type === 'scrim' ? !x.comp : x.comp === state.type.slice(2));
+  const picked = groups.find(x => x.k === state.repSerie);
+  const shown = picked ? [picked] : groups.filter(typeOk);
+  const own = [...new Set(groups.map(x => x.comp).filter(c => c && c !== 'LKK' && c !== 'ACE'))].map(c => ['t:' + c, c]);
+  const seg = [['all', 'Todas'], ['comp', 'Competición'], ['scrim', 'Scrims'], ...own].map(([k, l]) => `<button data-act="type" data-v="${esc(k)}" aria-pressed="${!picked && state.type === k}">${esc(l)}</button>`).join('');
+  const opts = groups.filter(x => x === picked || typeOk(x)).map(x => `<option value="${esc(x.k)}"${x === picked ? ' selected' : ''}>${esc(`${fmtShort(x.date)} · ${x.rival} · ${x.s ? serieTag(x.s) + ' ' + x.s.us + '-' + x.s.them : 'sin serie'} (${x.games.length} mapa${x.games.length === 1 ? '' : 's'})`)}</option>`).join('');
+  const repControls = `<div class="controls"><div class="seg" role="group" aria-label="Tipo">${seg}</div>
+    <select id="rep-serie" class="search" aria-label="Serie"><option value="">Todas las series</option>${opts}</select></div>`;
   const openSaved = saved.find(g => g.id === state.openGame);
   const teams = [...new Set(SERIES.map(s => s.r))].sort();
   const cards = state.replays.map((g, i) => {
     const won = wonBy(g);
+    // Con qué serie se va a juntar (la del mismo día contra el mismo rival)
+    const s = g.rival ? SERIES.find(x => x.d === g.date && sameTeam(x.r, g.rival)) : null;
+    const joins = !g.rival ? '' : s ? ` · <span class="chip good">Va con la serie ${esc(serieTag(s))} del ${esc(fmtShort(s.d))} (${s.us}-${s.them})</span>` : ' · <span class="chip warn">Ese día no hay serie contra este rival</span>';
     return `<section class="panel">
       <div class="panel-head"><h2>${pill(won ? 'W' : 'L')} ${esc(g.rival || 'Rival sin poner')}</h2>
-        <span class="note">${esc(g.id)} · ${mmss(g.min)} · lado ${g.us === '100' ? 'azul' : 'rojo'}${inSheet.has(g.id) ? ' · <span class="chip warn">Ya está en el Excel</span>' : ''}</span></div>
+        <span class="note">${esc(g.id)} · ${mmss(g.min)} · lado ${g.us === '100' ? 'azul' : 'rojo'}${inSheet.has(g.id) ? ' · <span class="chip warn">Ya está en el Excel</span>' : ''}${joins}</span></div>
       <div class="replay-form">
         <label>Fecha<input type="date" class="search" data-rf="date" data-i="${i}" value="${esc(g.date)}"></label>
         <label>Rival<input class="search" list="rival-list" data-rf="rival" data-i="${i}" value="${esc(g.rival)}" placeholder="Nombre del equipo"></label>
@@ -259,13 +292,20 @@ function renderReplays() {
     ${state.replays.length && !BRIDGE ? `<section class="panel"><div class="panel-head"><h2>Cómo pasarlo al Excel</h2></div>
       <p class="note">Abre la pestaña <b>Replays</b> del Excel, pulsa en la primera celda vacía de la columna A y pega (Ctrl+V). Una partida son 12 filas: la de vuestro equipo con vuestros 5 jugadores debajo, y lo mismo del rival. Revisa antes la fecha, el rival y el tipo.</p>
       <p class="note">Si la pestaña aún no existe, créala y pega primero la cabecera: <button class="ghost" data-act="copyhead" data-label="Copiar cabecera">Copiar cabecera</button></p></section>` : ''}
-    <section class="panel"><div class="panel-head"><h2>Partidas guardadas en el Excel</h2><span class="note">${saved.length ? 'Pulsa una para ver el resumen' : ''}</span></div>
-      ${saved.length ? `<div class="scroll"><table><thead><tr><th>Fecha</th><th>Rival</th><th>Tipo</th><th></th><th class="r">Duración</th><th>Vuestros campeones</th><th></th></tr></thead><tbody>
-        ${saved.map(g => `<tr class="clickable${state.openGame === g.id ? ' open' : ''}" data-act="opengame" data-id="${esc(g.id)}" tabindex="0" aria-expanded="${state.openGame === g.id}">
-          <td>${esc(fmtShort(g.date))}</td><td>${esc(g.rival)}</td><td>${esc(g.type)}</td><td>${pill(g.win ? 'W' : 'L')}</td>
-          <td class="r num">${g.min ? mmss(g.min) : '—'}</td><td>${sideOf(g, true).map(p => mono(p.champ || '?')).join('')}</td>
-          <td class="r">${BRIDGE ? `<button class="x" data-act="rmsaved" data-id="${esc(g.id)}" title="Quitar del Excel" aria-label="Quitar">×</button>` : ''}</td></tr>`).join('')}
-      </tbody></table></div>${openSaved ? `<div class="open-sum">${gameSummary(openSaved, 's' + openSaved.id)}</div>` : ''}` : `<p class="note">Todavía no hay ninguna. ${BRIDGE ? 'Arrastra una replay y pulsa «Guardar en el Excel».' : 'Cuando pegues las primeras, aparecerán aquí en la siguiente actualización.'}</p>`}
+    <section class="panel"><div class="panel-head"><h2>Partidas guardadas en el Excel</h2><span class="note">${saved.length ? 'Agrupadas por serie · pulsa una para ver el resumen' : ''}</span></div>
+      ${saved.length ? `${repControls}
+        ${shown.length ? `<div class="scroll"><table class="reps"><thead><tr><th>Mapa</th><th></th><th class="r dur">Duración</th><th>Vuestros campeones</th><th class="hide-sm">Sus campeones</th><th></th></tr></thead><tbody>
+        ${shown.map(x => `<tr class="rep-group"><td colspan="6"><div class="rg">
+            <span class="rg-date">${esc(fmtShort(x.date))}</span><b>${esc(x.rival)}</b>
+            ${x.s ? `<span class="chip${x.s.comp ? ' comp' : ''}">${esc(serieTag(x.s))}</span>${pill(res(x.s))}<span class="num">${x.s.us}-${x.s.them}</span>`
+              : '<span class="chip warn" title="No hay ninguna serie ese día contra este rival. Cambia el rival o la fecha de la partida (lápiz) para juntarla con su serie.">Sin serie apuntada</span>'}
+            <span class="muted">${x.s && x.s.us + x.s.them > x.games.length ? `${x.games.length} de ${x.s.us + x.s.them} mapas guardados` : `${x.games.length} mapa${x.games.length === 1 ? '' : 's'}`}</span></div></td></tr>
+          ${x.games.map(g => `<tr class="clickable${state.openGame === g.id ? ' open' : ''}" data-act="opengame" data-id="${esc(g.id)}" tabindex="0" aria-expanded="${state.openGame === g.id}">
+            <td style="white-space:nowrap"><b>Mapa ${g.map}</b> ${editBadge(g.edits)}</td><td>${pill(g.win ? 'W' : 'L')}</td>
+            <td class="r num dur">${g.min ? mmss(g.min) : '—'}</td><td class="ch">${sideOf(g, true).map(p => mono(p.champ || '?')).join('')}</td>
+            <td class="ch hide-sm">${sideOf(g, false).map(p => mono(p.champ || '?')).join('')}</td>
+            <td class="r" style="white-space:nowrap">${pencil('edreplay', `data-id="${esc(g.id)}"`, 'Cambiar el rival, la fecha o el tipo')}${BRIDGE ? `<button class="x" data-act="rmsaved" data-id="${esc(g.id)}" title="Quitar del Excel" aria-label="Quitar">×</button>` : ''}</td></tr>`).join('')}`).join('')}
+      </tbody></table></div>` : '<p class="note">No hay partidas con ese filtro.</p>'}${openSaved ? `<div class="open-sum">${gameSummary(openSaved, 's' + openSaved.id)}</div>` : ''}` : `<p class="note">Todavía no hay ninguna. ${BRIDGE ? 'Arrastra una replay y pulsa «Guardar en el Excel».' : 'Cuando pegues las primeras, aparecerán aquí en la siguiente actualización.'}</p>`}
     </section>
     ${perRows.length ? `<section class="panel"><div class="panel-head"><h2>Medias en las replays guardadas</h2></div>
       <div class="scroll"><table><thead><tr><th>Jugador</th><th>Rol</th><th class="r">Partidas</th><th class="r">KDA</th><th class="r">CS/min</th><th class="r">Daño/min</th><th class="r">Visión/min</th><th>Más jugados</th></tr></thead><tbody>
@@ -289,7 +329,8 @@ async function saveReplay(g) {
 document.addEventListener('change', e => {
   if (e.target.id === 'rofl') { addReplayFiles([...e.target.files]); return; }
   const f = e.target.dataset?.rf;
-  if (f) { state.replays[+e.target.dataset.i][f] = e.target.value; if (f !== 'rival') rerender(); }
+  if (e.target.id === 'rep-serie') { state.repSerie = e.target.value; state.openGame = null; rerender(); return; }
+  if (f) { state.replays[+e.target.dataset.i][f] = e.target.value; rerender(); }
 });
 document.addEventListener('input', e => { if (e.target.dataset?.rf === 'rival') state.replays[+e.target.dataset.i].rival = e.target.value; });
 document.addEventListener('dragover', e => { const z = document.getElementById('rofl-drop'); if (z) { e.preventDefault(); z.classList.add('over'); } });

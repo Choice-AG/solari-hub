@@ -667,6 +667,16 @@ button.pill:hover { filter: brightness(1.2); outline: 1px solid rgba(255,255,255
   .wk-when { padding-top: 4px; }
 }
 .us-place { color: var(--accent); text-transform: none; letter-spacing: 0; }
+/* Replays por serie */
+table.reps tr.rep-group td { padding: 16px 10px 6px; border-bottom: 1px solid var(--accent-line); background: transparent; }
+table.reps tr.rep-group:first-child td { padding-top: 6px; }
+.rg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .9rem; }
+.rg b { font-style: italic; text-transform: uppercase; letter-spacing: -.01em; }
+.rg-date { color: var(--muted); font-size: .8rem; }
+td.ch { white-space: nowrap; } td.ch .mono { margin-right: 3px; }
+#rep-serie { max-width: min(100%, 420px); }
+.rep-chip { cursor: pointer; }
+@media (max-width: 560px) { table.reps .chip.web, table.reps .dur { display: none; } table.reps td, table.reps th { padding-inline: 6px; } }
 /* Buscar (arriba, o tecla /) */
 .find-btn { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; background: #000; color: rgba(255,255,255,.85); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
 .find-btn:hover { color: #fff; border-color: var(--accent); }
@@ -1013,7 +1023,7 @@ const state = {
   champSrc: 'scrims', role: 'ALL', sort: 'g', dir: -1, bansAll: false,
   tRole: 'ALL', tSort: 'kda', tDir: -1,
   sub: '', rival: '', calOff: 0, picksAll: false, ptAll: false,
-  rvSort: 'n', rvDir: -1, resf: 'all',
+  rvSort: 'n', rvDir: -1, resf: 'all', repSerie: '',
 };
 // Enlace a algo de la web (para mandarlo por Discord): se copia y, si no se puede, se enseña
 const linkTo = path => String(location.href).split('#')[0] + '#' + path;
@@ -1184,9 +1194,12 @@ function matchList() {
     if (!groups.length || groups[groups.length - 1].mk !== mk) groups.push({ mk, list: [] });
     groups[groups.length - 1].list.push(s);
   }
+  // Partidas guardadas de cada serie (pestaña Replays)
+  const reps = new Map(); savedGames().forEach(g => { if (g.serie) { const k = serieKey(g.serie); reps.set(k, (reps.get(k) || 0) + 1); } });
   const row = s => {
-    const d = parse(s.d), r = res(s);
-    const flags = [s.comp ? `<span class="chip comp">${esc(s.comp)}</span>` : '<span class="chip">Scrim</span>', s.f ? `<span class="muted">${esc(s.f)}</span>` : '', s.c ? `<span class="cc">${s.c}</span>` : '', s.web ? webBadge(s.web, 'nueva') : editBadge(s.edits)].filter(Boolean).join('');
+    const d = parse(s.d), r = res(s), nr = reps.get(serieKey(s)) || 0;
+    const flags = [s.comp ? `<span class="chip comp">${esc(s.comp)}</span>` : '<span class="chip">Scrim</span>', s.f ? `<span class="muted">${esc(s.f)}</span>` : '', s.c ? `<span class="cc">${s.c}</span>` : '', s.web ? webBadge(s.web, 'nueva') : editBadge(s.edits),
+      nr ? `<button type="button" class="chip rep-chip" data-act="repserie" data-k="${esc(serieKey(s))}" title="Ver las partidas guardadas de esta serie">▶ ${nr} de ${s.us + s.them} mapa${s.us + s.them === 1 ? '' : 's'}</button>` : ''].filter(Boolean).join('');
     return `<li class="mrow r-${r}"${s.note ? ` title="${esc(s.note)}"` : ''}>
       <div class="mdate"><b class="num">${d.getDate()}</b><small>${DOW[d.getDay()]}</small></div>
       <div class="mscore num" title="${RES_LONG[r]}"><span>${s.us}<i>-</i>${s.them}</span></div>
@@ -1724,7 +1737,7 @@ const OLD = { tier: 'jugadores/lkk', soloq: 'jugadores/soloq', meta: 'campeones/
 // [nombre en la dirección, clave de `state`, valor por defecto]; los que tienen su valor por defecto no se escriben.
 const URL_STATE = {
   inicio: [['mes', 'calOff', 0]],
-  partidos: [['tipo', 'type', 'all'], ['resultado', 'resf', 'all'], ['q', 'q', '']],
+  partidos: [['tipo', 'type', 'all'], ['resultado', 'resf', 'all'], ['q', 'q', ''], ['serie', 'repSerie', '']],
   rivales: [['ficha', 'rival', ''], ['orden', 'rvSort', 'n'], ['dir', 'rvDir', -1]],
   campeones: [['origen', 'champSrc', 'scrims'], ['rol', 'role', 'ALL'], ['orden', 'sort', 'g'], ['dir', 'dir', -1]],
   jugadores: [['rol', 'tRole', 'ALL'], ['orden', 'tSort', 'kda'], ['dir', 'tDir', -1]],
@@ -1797,8 +1810,9 @@ document.addEventListener('click', e => {
     case 'cal': state.calOff += +v; rerender(); break;
     case 'picks': state.picksAll = !state.picksAll; rerender(); break;
     case 'ptall': state.ptAll = !state.ptAll; rerender(); break;
-    case 'type': state.type = v; rerender(); break;
-    case 'clear': state.q = ''; state.type = 'all'; state.resf = 'all'; rerender(); break;
+    case 'type': state.type = v; state.repSerie = ''; rerender(); break;
+    case 'clear': state.q = ''; state.type = 'all'; state.resf = 'all'; state.repSerie = ''; rerender(); break;
+    case 'repserie': state.repSerie = t.dataset.k; state.openGame = null; location.hash = 'partidos/replays'; break;
     case 'src': state.champSrc = v; state.bansAll = false; rerender(); break;
     case 'role': state.role = v; rerender(); break;
     case 'sort': if (state.sort === v) state.dir *= -1; else { state.sort = v; state.dir = (v === 'n' || v === 'r') ? 1 : -1; } rerender(); break;
