@@ -169,6 +169,22 @@ export function makeParser(config, fetchedAt) {
     return out;
   }
 
+  // ---------- Playoffs LKK: los 6 seeds y los mapas de cada partido del cuadro ----------
+  // Bajo «Seeds», una fila por seed (puesto y equipo; un seed sin decidir lleva sus candidatos con «/»).
+  // Cada partido es una caja que empieza por «W1 · BO3» (o L1…, «Gran final · BO5») con los dos equipos debajo y sus mapas a la derecha.
+  function playoffs(g) {
+    const s = find(g, v => key(v) === 'seeds');
+    if (!s) return null;
+    const seeds = [1, 2, 3, 4, 5, 6].map(i => at(g, s[0] + i, s[1] + 1));
+    const results = {};
+    findAll(g, v => /^(W[1-5]|L[1-4]|Gran final)\s*·\s*BO\d/i.test(v)).forEach(([r, c]) => {
+      const m = at(g, r, c).match(/^(W[1-5]|L[1-4]|Gran final)/i)[1];
+      const a = num(at(g, r + 1, c + 1)), b = num(at(g, r + 2, c + 1));
+      if (a != null && b != null) results[/^gran/i.test(m) ? 'GF' : m.toUpperCase()] = `${a}-${b}`;
+    });
+    return seeds.some(Boolean) ? { seeds, results } : null;
+  }
+
   // ---------- Fichas de rivales (Rival LKK, Rival ACE, Scrims) ----------
   function scout(g, ctx, evs, opgg) {
     const nameRaw = at(g, 1, 2);
@@ -475,7 +491,7 @@ export function makeParser(config, fetchedAt) {
     return { week: wm ? `Semana del ${wm[1]} al ${wm[2]}` : '', hours: hours || [], people };
   }
 
-  return { series, events, lkk, scout, teamLinks, champStats, matchups, tier, karkup, soloq, meta, avail };
+  return { series, events, lkk, playoffs, scout, teamLinks, champStats, matchups, tier, karkup, soloq, meta, avail };
 }
 
 // Junta todo. `sheet` = { fetchedAt, tabs: { nombre: filas[][] }, colors: { 'Horarios semanales': hex[][] } }
@@ -493,6 +509,7 @@ export function parseSheet(sheet, config) {
   const SERIES = safe('Calendario', () => P.series(cal), []);
   const EVENTS = safe('Calendario (mes)', () => P.events(cal), []);
   const LKK = safe('LKK', () => P.lkk(tab('LKK')), {});
+  const PLAYOFFS = safe('Playoffs LKK', () => P.playoffs(tab('Playoffs LKK', true)), null);
   const SCOUT = [['Rival ACE', 'ACE'], ['Rival LKK', 'LKK'], ['Scrims', 'Scrim']]
     .map(([t, ctx]) => safe(t, () => P.scout(tab(t), ctx, EVENTS, sheet.links?.[t]), null)).filter(Boolean);
   // Equipos con op.gg en el Excel pero sin ficha de scouting: su ficha sale solo de Riot
@@ -526,7 +543,7 @@ export function parseSheet(sheet, config) {
 
   return {
     UPDATED: sheet.fetchedAt, SHEET_WEB, WARNINGS: warnings, TEAM_NAMES,
-    SERIES, EVENTS, LKK, SCOUT, OPGG,
+    SERIES, EVENTS, LKK, PLAYOFFS, SCOUT, OPGG,
     CHAMPS: { scrims: scr.list, liga: lig.list }, MAPS_PLAYED: { scrims: scr.maps, liga: lig.maps },
     BANS: { scrims: scr.bans, liga: lig.bans },
     PICKTYPE: mu.pick, PLAYERS: mu.players, KARKUP, TIER, SOLOQ, META, AVAIL,

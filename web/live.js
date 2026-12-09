@@ -584,6 +584,86 @@ function otherScoutPanel() {
     ${byRival.size ? [...byRival].map(([r, list]) => `<div class="web-block"><h3>${esc(r)}</h3>${webNotes(list)}</div>`).join('') : '<p class="note">De equipos que aún no tienen ficha en el Excel.</p>'}</section>`;
 }
 
+/* --- cuadro de playoffs de la LKK (doble eliminación, 6 equipos) ---
+   El cuadro es siempre el mismo. Los equipos de cada seed y los mapas de cada partido salen de la pestaña
+   «Playoffs LKK» del Excel; lo que se cambie desde la web («Desde la web», tipo «Cuadro»: «Seed 3 · Equipo · <equipo>»
+   y «W1 · Resultado · 2-1») va por encima. Un seed aún sin decidir lleva sus candidatos separados por «/». */
+const BRACKET = [
+  { id: 'W1', side: 'W', col: 0, bo: 3, a: { seed: 3 }, b: { seed: 6 } },
+  { id: 'W2', side: 'W', col: 0, bo: 3, a: { seed: 4 }, b: { seed: 5 } },
+  { id: 'W3', side: 'W', col: 1, bo: 3, a: { seed: 2 }, b: { win: 'W1' } },
+  { id: 'W4', side: 'W', col: 1, bo: 3, a: { seed: 1 }, b: { win: 'W2' } },
+  { id: 'W5', side: 'W', col: 2, bo: 5, a: { win: 'W3' }, b: { win: 'W4' } },
+  { id: 'L1', side: 'L', col: 0, bo: 3, a: { lose: 'W1' }, b: { lose: 'W4' } },
+  { id: 'L2', side: 'L', col: 0, bo: 3, a: { lose: 'W2' }, b: { lose: 'W3' } },
+  { id: 'L3', side: 'L', col: 1, bo: 3, a: { win: 'L1' }, b: { win: 'L2' } },
+  { id: 'L4', side: 'L', col: 2, bo: 5, a: { win: 'L3' }, b: { lose: 'W5' } },
+  { id: 'GF', side: 'F', col: 0, bo: 5, a: { win: 'W5' }, b: { win: 'L4' } },
+];
+const BRACKET_COLS = {
+  W: ['Semana 1 · Primera ronda', 'Semana 2 · Semifinales', 'Semana 4 · Final'],
+  L: ['Semana 3 · Primera ronda', 'Semana 4 · Segunda ronda', 'Semana 5 · Final'],
+  F: ['Semana 6'],
+};
+// Adónde va el ganador y el perdedor de cada partido
+const bracketNext = (id, how) => BRACKET.find(m => m.a[how] === id || m.b[how] === id)?.id || '';
+function bracketData() {
+  const base = D.PLAYOFFS, rows = latestOf('Cuadro');
+  if (!base && !rows.length) return null;
+  const val = (para, field, excel = '') => { const w = rows.find(x => norm(x.para) === norm(para) && x.field === field); return (w ? w.value : excel || '').trim(); };
+  const seeds = [1, 2, 3, 4, 5, 6].map(n => {
+    const v = val(`Seed ${n}`, 'Equipo', base?.seeds?.[n - 1]);
+    const cands = v.includes('/') ? v.split('/').map(x => x.trim()).filter(Boolean) : [];
+    return { n, team: cands.length ? '' : knownTeam(v), cands, raw: v };
+  });
+  const done = new Map();
+  const slot = s => {
+    if (s.seed) { const x = seeds[s.seed - 1]; return { team: x.team, seed: s.seed, cands: x.cands, label: x.team ? '' : `Seed ${s.seed} · pendiente` }; }
+    const [how, id] = s.win ? ['win', s.win] : ['lose', s.lose];
+    const r = done.get(id);
+    const team = r?.[how === 'win' ? 'winner' : 'loser'] || '';
+    return { team, label: team ? '' : `${how === 'win' ? 'Ganador' : 'Perdedor'} de ${id}` };
+  };
+  const matches = BRACKET.map(m => {
+    const A = slot(m.a), B = slot(m.b);
+    const sc = val(m.id, 'Resultado', base?.results?.[m.id]).match(/^(\d+)\s*-\s*(\d+)$/);
+    const need = Math.floor(m.bo / 2) + 1;
+    const r = { ...m, A, B, score: sc ? [+sc[1], +sc[2]] : null, winner: '', loser: '' };
+    if (r.score && A.team && B.team && Math.max(...r.score) >= need && r.score[0] !== r.score[1]) {
+      const aWon = r.score[0] > r.score[1];
+      r.winner = aWon ? A.team : B.team; r.loser = aWon ? B.team : A.team;
+    }
+    r.nextWin = bracketNext(m.id, 'win'); r.nextLose = bracketNext(m.id, 'lose');
+    done.set(m.id, r);
+    return r;
+  });
+  return { seeds, matches };
+}
+function bracketSeedsEditor() {
+  const bk = bracketData();
+  return {
+    kicker: 'LKK · playoffs', title: 'Equipos del cuadro',
+    fields: [1, 2, 3, 4, 5, 6].map(n => ({ name: `Seed ${n}`, label: `${n}.º`, value: bk?.seeds[n - 1].raw || '', orig: D.PLAYOFFS?.seeds?.[n - 1] || '', list: 'team-list',
+      placeholder: 'Equipo', ...(n === 6 ? { hint: 'Si aún no se sabe, pon los candidatos separados con «/» (por ejemplo «Equipo A / Equipo B»).' } : {}) })),
+    note: 'Se guarda aparte, en «Desde la web»: la pestaña «Playoffs LKK» del Excel no se toca. El 1.º y el 2.º pasan directos a semifinales.',
+    rows: (v, changed) => changed.map(f => webRow('Cuadro', f.name, '', 'Equipo', v[f.name])),
+    ok: 'Cuadro cambiado ✓',
+  };
+}
+function bracketMatchEditor(id) {
+  const m = bracketData()?.matches.find(x => x.id === id);
+  if (!m) return null;
+  const nm = s => s.team || s.label;
+  return {
+    kicker: `LKK · playoffs · ${m.id} · BO${m.bo}`, title: `${nm(m.A)} vs ${nm(m.B)}`,
+    fields: [{ name: 'Resultado', value: m.score ? m.score.join('-') : '', orig: D.PLAYOFFS?.results?.[m.id] || '', placeholder: '2-1',
+      hint: `Primero ${nm(m.A)}, luego ${nm(m.B)}. Vacío si aún no se ha jugado.` }],
+    check: v => v.Resultado && !/^\d+\s*-\s*\d+$/.test(v.Resultado) ? 'Escribe el resultado así: 2-1' : '',
+    rows: (v, changed) => changed.map(() => webRow('Cuadro', m.id, '', 'Resultado', v.Resultado.replace(/\s/g, ''))),
+    ok: 'Resultado guardado ✓',
+  };
+}
+
 /* --- historial: todo lo cambiado desde la web, con deshacer --- */
 function describe(w) {
   const f = w.field.toLowerCase(), val = w.value || 'vacío';
@@ -596,6 +676,7 @@ function describe(w) {
     case 'Rival': return `Ficha de <b>${esc(w.para)}</b>: ${esc(f)} → <b>${esc(val)}</b>`;
     case 'Scouting': return `Apunte sobre <b>${esc(w.para)}</b>: ${esc(w.field)} ${esc(w.value)}`;
     case 'Disponibilidad': return `Disponibilidad de <b>${esc(w.para)}</b> (${esc(w.field.replace(/^S/, 's'))})`;
+    case 'Cuadro': return w.field === 'Equipo' ? `Cuadro de playoffs: <b>${esc(w.para)}</b> → <b>${esc(val)}</b>` : `Cuadro de playoffs, <b>${esc(w.para)}</b>: ${esc(val)}`;
     case 'Replay': return `Partida guardada <b>${esc(w.para)}</b>: ${esc(f)} → <b>${esc(val)}</b>`;
     default: return `${esc(w.type)}: ${esc(w.para)} ${esc(w.field)} ${esc(w.value)}`;
   }
@@ -687,6 +768,8 @@ document.addEventListener('click', async e => {
     case 'edsoloq': openEditor(soloqEditor(i)); break;
     case 'edreplay': { const g = savedGames().find(x => x.id === t.dataset.id); if (g) openEditor(replayEditor(g)); break; }
     case 'edtarget': openEditor(targetEditor()); break;
+    case 'bkseeds': openEditor(bracketSeedsEditor()); break;
+    case 'bkedit': { const e = bracketMatchEditor(t.dataset.id); if (e) openEditor(e); break; }
     case 'edrival': openEditor(rivalEditor(i)); break;
     case 'addnote': openEditor(noteEditor(t.dataset.r || '')); break;
     case 'avedit': {

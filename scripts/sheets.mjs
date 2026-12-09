@@ -3,7 +3,7 @@
 import { createSign } from 'node:crypto';
 
 export const TABS = [
-  'Calendario', 'Horarios semanales', 'Soloq', 'LKK', 'Rival LKK', 'ACE', 'Rival ACE', 'Scrims',
+  'Calendario', 'Horarios semanales', 'Soloq', 'LKK', 'Playoffs LKK', 'Rival LKK', 'ACE', 'Rival ACE', 'Scrims',
   'Champ Pool', 'Meta Comp', 'Datos Scrims', 'Matchups', 'Datos Ligas', 'Karkup', 'Tier Players',
   // Pestañas de la web (las escribe el puente; la web las vuelve a leer al momento)
   'Replays', 'Desde la web',

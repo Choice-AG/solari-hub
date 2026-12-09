@@ -904,6 +904,37 @@ td.num { white-space: nowrap; }
   .pl-stat.lkk { grid-column: 1 / -1; }
   .pl-champs { padding: 0 16px 18px; }
 }
+/* ================= Cuadro de playoffs ================= */
+.bk { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: center; }
+.bk-sides { display: grid; gap: 12px; min-width: 0; }
+.bk-side { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,.02); min-width: 0; }
+.bk-side h3 { margin: 0 0 10px; font-family: var(--font-display); font-size: .95rem; text-transform: uppercase; letter-spacing: .04em; }
+.bk-W h3, .bk-W .bk-h b { color: #7cc4ff; }
+.bk-L h3, .bk-L .bk-h b { color: #ffb86b; }
+.bk-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.bk-col { display: grid; grid-template-rows: auto 1fr; gap: 6px; min-width: 0; }
+.bk-col-b { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+.bk-m { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 4px; min-width: 0; }
+.bk-m.has-us { border-color: var(--accent-line); box-shadow: inset 0 0 0 1px var(--accent-soft); }
+.bk-h { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.bk-h b { color: var(--fg); }
+.bk-bo { margin-left: auto; }
+.bk-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; font-size: .9rem; }
+.bk-n { min-width: 0; overflow-wrap: anywhere; }
+.bk-seed { color: var(--muted); font-weight: 500; margin-right: 5px; }
+.bk-tbd { color: var(--muted); font-weight: 500; display: grid; }
+.bk-tbd small { font-size: .75rem; }
+.bk-t.us .bk-n { color: var(--accent); }
+.bk-t.lost { opacity: .5; }
+.bk-t.won .bk-s { color: var(--win); }
+.bk-go { font-size: .72rem; color: var(--muted); }
+.bk-final { border: 1px solid var(--accent-line); border-radius: 14px; padding: 12px; background: var(--accent-soft); display: grid; gap: 8px; }
+.bk-final .bk-h b { color: var(--accent); }
+.bk-next { margin: 0 0 12px; }
+.bk-help { margin: 12px 0 0; }
+.bk-panel .alert { margin-bottom: 12px; }
+@media (max-width: 1000px) { .bk { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .bk-cols { grid-template-columns: 1fr; } .bk-col-b { justify-content: flex-start; } .bk-side { padding: 10px; } }
 /* ================= MÓVIL: ajustes finales (van al final para que manden) ================= */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Nada puede ensanchar su caja más que la pantalla (si no, el móvil aleja toda la página) */
@@ -1052,6 +1083,45 @@ async function copyLink(path) {
 // Nombre de un jugador que abre su ficha
 const plink = name => `<button type="button" class="plink" data-act="player" data-n="${esc(name)}">${esc(name)}</button>`;
 
+// Cuadro de playoffs de la LKK (datos en bracketData, de live.js): Winners y Losers por semanas, y la gran final al lado
+function bracketPanel() {
+  const bk = bracketData();
+  if (!bk) return '';
+  const isUs = t => !!t && sameTeam(t, TEAM);
+  const slotName = s => s.team || s.label;
+  const name = s => s.team
+    ? `${s.seed ? `<small class="bk-seed">${s.seed}.º</small>` : ''}${esc(s.team)}`
+    : `<span class="bk-tbd">${esc(s.label)}${s.cands?.length ? `<small>${esc(s.cands.join(' o '))}</small>` : ''}</span>`;
+  const row = (m, s, i) => {
+    const won = m.winner && s.team === m.winner, lost = m.winner && s.team === m.loser;
+    return `<div class="bk-t${isUs(s.team) ? ' us' : ''}${won ? ' won' : ''}${lost ? ' lost' : ''}"><span class="bk-n">${name(s)}</span><b class="bk-s num">${m.score ? m.score[i] : ''}</b></div>`;
+  };
+  const goes = m => m.id === 'GF'
+    ? (m.winner ? `Campeón: <b>${esc(m.winner)}</b>` : 'El ganador es el campeón de la LKK')
+    : `Gana → ${m.nextWin === 'GF' ? 'Gran final' : m.nextWin} · Pierde → ${m.nextLose || 'fuera'}`;
+  const card = m => `<div class="bk-m${isUs(m.A.team) || isUs(m.B.team) ? ' has-us' : ''}">
+      <div class="bk-h"><b>${m.id === 'GF' ? 'Gran final' : m.id}</b><span class="bk-bo">BO${m.bo}</span>${pencil('bkedit', `data-id="${m.id}"`, 'Apuntar el resultado')}</div>
+      ${row(m, m.A, 0)}${row(m, m.B, 1)}<div class="bk-go">${goes(m)}</div></div>`;
+  const side = (k, title) => `<div class="bk-side bk-${k}"><h3>${title}</h3><div class="bk-cols">${BRACKET_COLS[k].map((h, c) =>
+    `<div class="bk-col"><span class="eyebrow">${h}</span><div class="bk-col-b">${bk.matches.filter(m => m.side === k && m.col === c).map(card).join('')}</div></div>`).join('')}</div></div>`;
+  // Seeds sin decidir: «Pendiente el partido entre A y B para decidir los seeds 5 y 6»
+  const pend = new Map();
+  bk.seeds.filter(s => s.cands.length).forEach(s => { const k = s.cands.join(' y '); pend.set(k, [...(pend.get(k) || []), s.n]); });
+  const pendHtml = [...pend].map(([k, ns]) => `<div class="alert"><span>Pendiente el partido entre <b>${esc(k)}</b> para decidir ${ns.length > 1 ? `los seeds ${ns.slice(0, -1).join(', ')} y ${ns.at(-1)}` : `el seed ${ns[0]}`}.</span></div>`).join('');
+  // Vuestro próximo cruce (o si ya estáis fuera)
+  const next = bk.matches.find(m => !m.winner && (isUs(m.A.team) || isUs(m.B.team)));
+  const out = bk.matches.some(m => (m.side === 'L' || m.id === 'GF') && isUs(m.loser));
+  const nextHtml = next
+    ? `<p class="bk-next">Vuestro próximo cruce: <b>${next.id === 'GF' ? 'la gran final' : next.id}</b> (BO${next.bo}, ${esc(BRACKET_COLS[next.side][next.col].split(' · ')[0].toLowerCase())}) contra <b>${esc(slotName(isUs(next.A.team) ? next.B : next.A))}</b>.</p>`
+    : out ? '<p class="bk-next muted">Fuera de los playoffs.</p>' : '';
+  const gf = bk.matches.find(m => m.id === 'GF');
+  return `<section class="panel bk-panel"><div class="panel-head"><div><h2>LKK · playoffs</h2><span class="note">Doble eliminación con 6 equipos · el 1.º y el 2.º pasan directos a semifinales</span></div>${BRIDGE ? '<button class="ghost" data-act="bkseeds">Cambiar equipos</button>' : ''}</div>
+    ${pendHtml}${nextHtml}
+    <div class="bk"><div class="bk-sides">${side('W', 'Winners bracket')}${side('L', 'Losers bracket')}</div>
+      <div class="bk-final"><span class="eyebrow">${BRACKET_COLS.F[0]} · Gran final</span>${card(gf)}</div></div>
+    <p class="note bk-help"><b>BO3</b>: al mejor de 3 mapas, gana quien llega a 2. <b>BO5</b>: al mejor de 5, gana quien llega a 3. Si perdéis en el Winners bajáis al Losers; si perdéis en el Losers, fuera.</p></section>`;
+}
+
 /* ---------------- INICIO ---------------- */
 function renderHome() {
   const all = summarize(SERIES), comp = summarize(SERIES.filter(s => s.comp)), scr = summarize(SERIES.filter(s => !s.comp));
@@ -1111,6 +1181,7 @@ function renderHome() {
     <div class="tile form-tile"><span class="eyebrow">Últimas 10 series</span><div class="form" style="margin-top:6px">${last10.map(pillBtn).join('')}</div>
       <div class="note">La más reciente, a la derecha. ${last10.filter(s => res(s) === 'W').length} victorias de 10. Toca una para verla.</div></div>
   </div>
+  ${bracketPanel()}
   <div class="grid g2">
     <section class="panel"><div class="panel-head"><h2>LKK · fase de grupos</h2><span class="note">Partidas ganadas</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:16px">${lkkTables}</div></section>
     <section class="panel"><div class="panel-head"><h2>ACE</h2></div><div class="scroll"><table><tbody>${aceRows}</tbody></table></div></section>
