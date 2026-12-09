@@ -769,6 +769,7 @@ document.addEventListener('click', async e => {
     case 'edreplay': { const g = savedGames().find(x => x.id === t.dataset.id); if (g) openEditor(replayEditor(g)); break; }
     case 'edtarget': openEditor(targetEditor()); break;
     case 'bkseeds': openEditor(bracketSeedsEditor()); break;
+    case 'bktoggle': state.bkOpen = !state.bkOpen; rerender(); break;
     case 'bkedit': { const e = bracketMatchEditor(t.dataset.id); if (e) openEditor(e); break; }
     case 'edrival': openEditor(rivalEditor(i)); break;
     case 'addnote': openEditor(noteEditor(t.dataset.r || '')); break;
