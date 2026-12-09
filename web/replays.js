@@ -194,10 +194,10 @@ function scoreRows(g, side, maxDmg) {
     ${playerCells(p)}
     <td class="r num">${p.k} / <span class="deaths">${p.d}</span> / ${p.a}<small>${String(fmt1(Math.round(kdaOf(p) * 10) / 10)).replace('.', ',')} KDA · ${Math.round((p.k + p.a) / kills * 100)}% KP</small></td>
     <td class="dmg num">${thousands(p.dmg)}<span class="bar"><i style="width:${(p.dmg / maxDmg * 100).toFixed(1)}%"></i></span></td>
-    <td class="r num">${thousands(p.taken)}</td>
-    <td class="r num">${thousands(p.gold)}</td>
+    <td class="r num hide-sm">${thousands(p.taken)}</td>
+    <td class="r num hide-sm">${thousands(p.gold)}</td>
     <td class="r num">${p.cs}<small>${g.min ? String(fmt1(Math.round(p.cs / g.min * 10) / 10)).replace('.', ',') : '—'}/min</small></td>
-    <td class="r num">${p.vis}<small title="Guardianes puestos / quitados / de control comprados">${p.wards ?? 0} / ${p.wardsKilled ?? 0} / ${p.control ?? 0}</small></td>
+    <td class="r num hide-sm">${p.vis}<small title="Guardianes puestos / quitados / de control comprados">${p.wards ?? 0} / ${p.wardsKilled ?? 0} / ${p.control ?? 0}</small></td>
     <td><span class="items">${[0, 1, 2, 3, 4, 5].map(i => itemImg(p.items?.[i])).join('')}<span class="trinket">${itemImg(p.items?.[6])}</span></span></td>
   </tr>`).join('');
 }
@@ -225,7 +225,7 @@ function gameSummary(g, key) {
   const tab = state.sumTab[key] || 'res';
   const maxDmg = Math.max(1, ...g.players.map(p => p.dmg));
   const them = g.us === '100' ? '200' : '100';
-  const head = '<thead><tr><th></th><th>Jugador</th><th class="r">K / M / A</th><th>Daño</th><th class="r">Recibido</th><th class="r">Oro</th><th class="r">CS</th><th class="r">Visión</th><th>Objetos</th></tr></thead>';
+  const head = '<thead><tr><th></th><th>Jugador</th><th class="r">K / M / A</th><th>Daño</th><th class="r hide-sm">Recibido</th><th class="r hide-sm">Oro</th><th class="r">CS</th><th class="r hide-sm">Visión</th><th>Objetos</th></tr></thead>';
   const body = tab === 'graf' ? graphs(g) : tab === 'mas' ? moreTable(g)
     : [[g.us, TEAM], [them, g.rival || 'Rival']].map(([side, label]) => `${teamTag(g, side, label)}
         <div class="scroll"><table class="gboard">${head}<tbody>${scoreRows(g, side, maxDmg)}</tbody></table></div>`).join('');

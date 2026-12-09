@@ -904,6 +904,24 @@ td.num { white-space: nowrap; }
   .pl-stat.lkk { grid-column: 1 / -1; }
   .pl-champs { padding: 0 16px 18px; }
 }
+/* ================= MÓVIL: ajustes finales (van al final para que manden) ================= */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Nada puede ensanchar su caja más que la pantalla (si no, el móvil aleja toda la página) */
+#view > *, .panel > *, .grid > *, .sum > *, .controls > *, .open-sum { min-width: 0; }
+select.search { max-width: 100%; }
+#rep-serie { width: 100%; flex: 1 1 220px; }
+@media (max-width: 720px) {
+  body { background-attachment: scroll; }
+  /* Botones de filtro: en una sola fila que se desliza, sin partirse en dos líneas */
+  .seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .seg::-webkit-scrollbar { display: none; }
+  .seg button { flex: none; white-space: nowrap; }
+}
+@media (max-width: 560px) {
+  .tile { padding: 12px 14px; }
+  .tile .big { font-size: 1.75rem; }
+  .tile .big small { font-size: .5em; }
+}
 </style>
 </head>
 <body class="locked">
