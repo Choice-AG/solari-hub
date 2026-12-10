@@ -931,6 +931,18 @@ td.num { white-space: nowrap; }
 .rv-ctr-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
 .rv-ctr-head h3 { margin: 0; font-size: 1rem; }
 .op-flex { padding: 1px 6px; border-radius: 999px; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border: 1px solid var(--line); }
+.op-flexbox { border-top: 1px dashed var(--line); padding-top: 8px; }
+.op-flexbox > summary { list-style: none; cursor: pointer; display: grid; gap: 6px; }
+.op-flexbox > summary::-webkit-details-marker { display: none; }
+.op-flexbox > summary .op-flex::after { content: " ▾"; }
+.op-flexbox[open] > summary .op-flex::after { content: " ▴"; }
+.op-flexbox > summary:hover .op-flex, .op-flexbox[open] > summary .op-flex { color: var(--fg); border-color: var(--accent); }
+.op-flex-icons { display: flex; flex-wrap: wrap; gap: 3px; }
+.op-flex-icons .mono { width: 22px; height: 22px; border-radius: 50%; font-size: .55rem; }
+.op-flexbox[open] .op-flex-icons { display: none; }
+.op-flexbox > .note { margin: 6px 0 8px; font-size: .74rem; }
+.op-flexbox .op-ce { margin-bottom: 8px; }
+.op-flex { justify-self: start; }
 .ours-key { padding: 0 5px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 @media (min-width: 1101px) { .rv-ctr .op-ctr { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); } }
 @media (max-width: 720px) { .rv-ctr { padding: 0 16px; } }
@@ -1330,17 +1342,22 @@ function theirCounters(t) {
   const anyOurs = !!OURPICKS.pool;
   const cols = order.map(role => {
     const pool = ourPoolOf(role);
+    const box = e => `<div class="op-ce">
+        <div class="op-ce-h">${cchip(e.champ)}</div>
+        <div class="op-vs"><small class="muted">Le counterean</small> ${e.vs.map(v => { const who = pool.get(norm(v)); return `<span${who ? ` class="ours" title="En vuestro pool: ${esc(who)}"` : ''}>${esc(v)}</span>`; }).join('')}</div></div>`;
+    // Los flex picks de esta línea, plegados al final: a la vista solo sus iconos
+    const main = list.filter(e => e.role === role && !e.flex && role !== 'FLEX'), flex = list.filter(e => e.role === role && (e.flex || role === 'FLEX'));
+    const flexBox = flex.length ? `<details class="op-flexbox"><summary><span class="op-flex">Flex picks · ${flex.length}</span><span class="op-flex-icons">${flex.map(e => `<span title="${esc(e.champ)}">${mono(e.champ)}</span>`).join('')}</span></summary>
+        <p class="note">Campeones que juegan en varias líneas: aquí, sus counters en ${role === 'FLEX' ? 'otra línea' : esc((ROLES[role] || role).toLowerCase())}.</p>${flex.map(box).join('')}</details>` : '';
     return `<div class="op-col"><div class="op-who"><span class="rv-role">${role === 'FLEX' ? 'Flex' : esc(ROLES[role] || role)}</span></div>
-      ${list.filter(e => e.role === role).map(e => `<div class="op-ce">
-        <div class="op-ce-h">${cchip(e.champ)}${e.flex ? '<small class="op-flex" title="Lo apuntan como flex pick: estos son sus counters en esta línea">flex</small>' : ''}</div>
-        <div class="op-vs"><small class="muted">Le counterean</small> ${e.vs.map(v => { const who = pool.get(norm(v)); return `<span${who ? ` class="ours" title="En vuestro pool: ${esc(who)}"` : ''}>${esc(v)}</span>`; }).join('')}</div></div>`).join('')}</div>`;
+      ${main.map(box).join('')}${flexBox}</div>`;
   }).join('');
   return `<div class="rv-ctr"><div class="rv-ctr-head"><h3>Lo que juegan y quién les counterea</h3>${anyOurs ? '<span class="note">Resaltados <b class="ours-key">así</b>: los que están en el pool de nuestro jugador de esa línea</span>' : ''}</div>
     <div class="op-ctr" style="--n:${order.length}">${cols}</div><p class="note op-src">Del Excel: «Lo juegan ellos», a la derecha de su ficha.</p></div>`;
 }
 // Buscar en los counters: si el campeón escrito tiene su caja, solo esa (quién le counterea); si no, las cajas en las que sale como counter
 function filterCounters(q) {
-  const n = norm(q.trim()), box = document.querySelector('.op-ctr');
+  const n = norm(q.trim()), box = document.querySelector('.op .op-ctr');
   if (!box) return;
   let shown = 0;
   const anyOwn = !!n && [...box.querySelectorAll('.op-ce')].some(el => el.dataset.k.split(' ').some(v => v.startsWith(n)));
