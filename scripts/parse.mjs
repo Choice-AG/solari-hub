@@ -150,6 +150,54 @@ export function makeParser(config, fetchedAt) {
     return out;
   }
 
+  // ---------- Calendario: «Fechas en las que no podemos estar» (debajo del cuadro del mes) ----------
+  // Una fila por jugador con lo que haya escrito a mano en las celdas de su derecha: «23 de enero no puedo»,
+  // «del 5 al 8 de enero», «2, 3 y 4 de febrero», «del 30 de enero al 2 de febrero», «23/01», «5/01-8/01»…
+  // Cada día sale en el calendario como «<jugador> no puede», con su frase entera al pasar el ratón.
+  function absences(g) {
+    const head = find(g, v => /^fechas en las que no/i.test(v));
+    if (!head) return [];
+    const names = new Map(config.players.flatMap(p => [[key(p.name), p.name], [key(p.lkk || ''), p.name]]).filter(([k]) => k));
+    const out = [];
+    const MES = MONTHS.join('|');
+    const add = (who, note, d, mo, y) => {
+      if (!(d >= 1 && d <= 31 && mo >= 1 && mo <= 12)) return;
+      const yy = y ? (y < 100 ? 2000 + y : y) : yearFor(mo);
+      const date = iso(yy, mo, d);
+      if (!out.some(e => e.date === date && e.who === who)) out.push({ date, kind: 'off', title: `${who} no puede`, who, note, abs: true });
+    };
+    const span = (who, note, d1, m1, d2, m2, y) => {
+      const yy = y ? (y < 100 ? 2000 + y : y) : yearFor(m1);
+      const a = new Date(yy, m1 - 1, d1), b = new Date(m2 < m1 ? yy + 1 : yy, m2 - 1, d2);
+      for (let t = a, n = 0; t <= b && n < 62; t = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1), n++) add(who, note, t.getDate(), t.getMonth() + 1, t.getFullYear());
+    };
+    for (let r = head[0] + 1; r < Math.min(g.length, head[0] + 15); r++) {
+      const who = names.get(key(at(g, r, head[1] - 1))) || names.get(key(at(g, r, head[1])));
+      if (!who) continue;
+      const cells = (g[r] || []).map((_, c) => at(g, r, c)).filter((v, c) => c > head[1] - 1 && v && !names.has(key(v)));
+      for (const note of cells) {
+        let t = note.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        let m;
+        // «del 30 de enero al 2 de febrero»
+        const cross = new RegExp(`(\\d{1,2})\\s*(?:de\\s+)?(${MES})\\s*(?:al?|hasta(?:\\s+el)?|-)\\s*(?:el\\s+)?(\\d{1,2})\\s*(?:de\\s+)?(${MES})`, 'g');
+        while ((m = cross.exec(t))) span(who, note, +m[1], MONTHS.indexOf(m[2]) + 1, +m[3], MONTHS.indexOf(m[4]) + 1);
+        t = t.replace(cross, ' ');
+        // «del 5 al 8 de enero», «5-8 de enero», «2, 3 y 4 de febrero», «23 de enero»
+        const inMonth = new RegExp(`((?:\\d{1,2}\\s*(?:,|y|al?|hasta(?:\\s+el)?|-)\\s*(?:el\\s+)?)*\\d{1,2})\\s*(?:de\\s+)?(${MES})`, 'g');
+        while ((m = inMonth.exec(t))) {
+          const mo = MONTHS.indexOf(m[2]) + 1, nums = m[1].match(/\d{1,2}/g).map(Number);
+          if (nums.length === 2 && /\d\s*(?:al?|hasta|-)\s*/.test(m[1])) span(who, note, nums[0], mo, nums[1], mo);
+          else nums.forEach(d => add(who, note, d, mo));
+        }
+        t = t.replace(inMonth, ' ');
+        // «23/01», «23/01/27», «5/01-8/01»
+        const slash = /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?:\s*(?:-|al?)\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?)?/g;
+        while ((m = slash.exec(t))) m[4] ? span(who, note, +m[1], +m[2], +m[4], +m[5], m[3] && +m[3]) : add(who, note, +m[1], +m[2], m[3] && +m[3]);
+      }
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
   // ---------- LKK: clasificación por grupos ----------
   function lkk(g) {
     const out = {};
@@ -491,7 +539,7 @@ export function makeParser(config, fetchedAt) {
     return { week: wm ? `Semana del ${wm[1]} al ${wm[2]}` : '', hours: hours || [], people };
   }
 
-  return { series, events, lkk, playoffs, scout, teamLinks, champStats, matchups, tier, karkup, soloq, meta, avail };
+  return { series, events, absences, lkk, playoffs, scout, teamLinks, champStats, matchups, tier, karkup, soloq, meta, avail };
 }
 
 // Junta todo. `sheet` = { fetchedAt, tabs: { nombre: filas[][] }, colors: { 'Horarios semanales': hex[][] } }
@@ -508,6 +556,7 @@ export function parseSheet(sheet, config) {
   const cal = tab('Calendario');
   const SERIES = safe('Calendario', () => P.series(cal), []);
   const EVENTS = safe('Calendario (mes)', () => P.events(cal), []);
+  EVENTS.push(...safe('Calendario (no podemos)', () => P.absences(cal), []));
   const LKK = safe('LKK', () => P.lkk(tab('LKK')), {});
   const PLAYOFFS = safe('Playoffs LKK', () => P.playoffs(tab('Playoffs LKK', true)), null);
   const SCOUT = [['Rival ACE', 'ACE'], ['Rival LKK', 'LKK'], ['Scrims', 'Scrim']]

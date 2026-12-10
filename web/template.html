@@ -1215,6 +1215,8 @@ function dayEvents(iso) {
   EVENTS.forEach((e, i) => {
     if (e.date !== iso || (e.kind === 'match' && played(e))) return;
     const label = e.kind === 'match' ? `${e.time} ${e.rival}` : e.time ? `${e.time} ${e.title}` : e.title;
+    // Lo apuntado a mano debajo del calendario («23 de enero no puedo»): se cambia en el Excel, no aquí
+    if (e.abs) { evs.push(`<div class="ev off" title="${esc(`${e.who}: «${e.note}» (apuntado en el Excel, debajo del calendario)`)}">${esc(label)}</div>`); return; }
     evs.push(`<${tag} class="ev ${e.kind === 'match' ? 'match' : e.kind === 'off' ? 'off' : ''}${mark(e)}"${BRIDGE ? ` data-act="edev" data-i="${i}"` : ''} title="${esc(label)}">${esc(label)}</${tag}>`);
   });
   return evs;
