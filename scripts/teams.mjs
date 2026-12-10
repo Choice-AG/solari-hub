@@ -20,6 +20,8 @@ function oneTypo(x, y) {
 // ¿Son el mismo equipo? La primera palabra tiene que coincidir (o ser su inicial: «R.» = «Red») y el resto
 // de palabras del nombre corto tiene que aparecer, en orden, en el largo. Al menos una palabra de 4+ letras
 // tiene que coincidir entera (o con una errata), para no juntar equipos solo por las iniciales.
+// Si una palabra solo encaja con una inicial suelta («Dragons» con la «D» de «Azure D Imserso») y al nombre largo
+// le sobra una palabra entera («Imserso»), son equipos distintos: esa inicial es de otra cosa.
 export function sameTeam(a, b) {
   const A = teamWords(a), B = teamWords(b);
   if (!A.length || !B.length) return false;
@@ -29,12 +31,20 @@ export function sameTeam(a, b) {
   const fits = (x, y) => full(x, y) || y.startsWith(x) || x.startsWith(y);
   if (!fits(s[0], l[0])) return false;
   let strong = full(s[0], l[0]) && s[0].length >= 4, j = 1;
+  const used = new Set([0]);
+  let initial = !full(s[0], l[0]) && Math.min(s[0].length, l[0].length) === 1;
   for (const w of s.slice(1)) {
-    while (j < l.length && !fits(w, l[j])) j++;
-    if (j === l.length) return false;
-    if (full(w, l[j]) && w.length >= 4) strong = true;
-    j++;
+    // Antes una palabra entera más adelante que una inicial aquí («Blue Fox» con «Blue F Fox»)
+    let k = j;
+    while (k < l.length && !full(w, l[k])) k++;
+    if (k === l.length) { k = j; while (k < l.length && !fits(w, l[k])) k++; }
+    if (k === l.length) return false;
+    if (full(w, l[k]) && w.length >= 4) strong = true;
+    else if (Math.min(w.length, l[k].length) === 1) initial = true;
+    used.add(k);
+    j = k + 1;
   }
+  if (initial && l.some((w, i) => !used.has(i) && w.length >= 4)) return false;
   return strong;
 }
 

@@ -30,6 +30,8 @@ for (const [a, b] of [
   ['Blue Foxes', 'Blue Dawn'],
   ['Hotel Love', 'Iron Rift'],
   ['S G', 'Solar Green'], // solo iniciales: no basta
+  ['Blue D Ravens', 'Blue Dawn'], // la «D» suelta es de otra palabra: le sobra «Ravens»
+  ['Blue Dawn', 'Blue D Ravens'],
   ['', 'Solar Green'],
 ]) assert.ok(!sameTeam(a, b), `${a} ≠ ${b}`);
 

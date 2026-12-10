@@ -318,13 +318,40 @@ export function makeParser(config, fetchedAt) {
     const results = [];
     for (let r = 1; r < 12; r++) { const j = at(g, r, 19); if (/^J\d+/i.test(j)) results.push([j.toUpperCase(), at(g, r, 20), team(at(g, r, 21)).name]); }
     const date = p ? iso(p.y, p.mo, p.d) : null;
+    // «LO JUEGAN ELLOS» (a la derecha de la ficha): campeones suyos y, debajo de cada uno, los que le counterean.
+    // Cada fila es de una línea: la que más se repite entre sus campeones en la ficha (o, si no hay, la de la fila anterior).
+    const theyPlay = [];
+    const lj = find(g, v => /^lo juegan ellos/i.test(v));
+    if (lj) {
+      const roleIn = n => players.find(pl => pl.main.some(m => m[0] === n) || pl.more.includes(n))?.role;
+      const split = x => [...new Set(x.split(/\s*-\s*/).map(y => champ(y.trim())).filter(Boolean))];
+      let last = null;
+      for (let r = lj[0] + 1; r < g.length; r++) {
+        const row = [];
+        for (let c = Math.max(0, lj[1] - 3); c <= lj[1] + 12; c++) {
+          const v = at(g, r, c), list = at(g, r + 1, c + 1);
+          if (!v || isUpper(stripEmoji(v)) || !list || !isUpper(list)) continue;
+          row.push({ champ: champ(v), vs: split(list) });
+        }
+        if (!row.length) continue;
+        // Una fila con el mismo campeón repetido es un flex pick: un counter distinto por línea
+        const flex = row.length > 1 && row.every(e => e.champ === row[0].champ);
+        const known = row.map(e => roleIn(e.champ)).filter(Boolean);
+        const rowRole = known.sort((a, b2) => known.filter(x => x === b2).length - known.filter(x => x === a).length)[0] || last;
+        row.forEach(e => {
+          const role = flex ? 'FLEX' : rowRole || roleIn(e.champ) || 'TOP';
+          theyPlay.push({ ...e, role });
+        });
+        if (!flex && rowRole) last = rowRole;
+      }
+    }
     let label = ctx;
     if (ctx !== 'Scrim') { const ev = evs.find(e => e.kind === 'match' && sameTeam(e.rival, t.name)); if (ev?.round) label = `${ctx} · ${ev.round}`; }
     return {
       name: t.name, ctx: label, date, time: at(g, 2, 6), elo: rankText(at(g, 2, 2)),
       bans: at(g, 2, 12).split(/\s+-\s+|\s*-\s*$/).map(s => s.trim()).filter(Boolean).map(champ),
       notes: [1, 2, 3].map(r => at(g, r, 15)).filter(Boolean).map(s => champ(s) + (/\?/.test(s) ? '?' : '')),
-      results, players,
+      results, players, theyPlay,
       opgg: opgg || null, riotIds: opgg ? opggIds(opgg) : [],
     };
   }
