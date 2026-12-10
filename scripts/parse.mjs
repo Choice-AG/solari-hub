@@ -674,6 +674,27 @@ export function parseSheet(sheet, config) {
     pool: poolFrom ? P.ourPool(tab(poolFrom, true), sheet.colors?.[poolFrom], LEVELS) : null, poolFrom: poolFrom || '',
     counters: ctrFrom ? P.metaCounters(tab(ctrFrom, true)) : null, countersFrom: ctrFrom || '',
   };
+  // Flex picks de las fichas («Poppy» tres veces, cada una con sus counters): cada lista va a la línea de sus counters,
+  // la que más se repite entre ellos según el resto del Excel (meta, nuestro pool, fichas y counters ya colocados)
+  safe('Fichas (flex)', () => {
+    const votes = new Map();
+    const vote = (c, r) => { if (!c || !ROLES.includes(r)) return; const m = votes.get(c) || {}; m[r] = (m[r] || 0) + 1; votes.set(c, m); };
+    META.tiers.forEach(([, by]) => Object.entries(by).forEach(([r, l]) => l.forEach(e => vote(e[0], r))));
+    META.lists.forEach(([, by]) => Object.entries(by).forEach(([r, l]) => l.forEach(n => vote(champ(n), r))));
+    Object.entries(OURPICKS.counters?.by || {}).forEach(([r, l]) => l.forEach(e => [e.champ, ...e.alt, ...e.vs].forEach(c => vote(c, r))));
+    (OURPICKS.pool || []).forEach(p => p.groups.forEach(g => g.champs.forEach(([c]) => vote(c, p.role))));
+    SCOUT.forEach(t => {
+      t.players.forEach(p => [...p.main.map(m => m[0]), ...p.more].forEach(c => vote(c, p.role)));
+      (t.theyPlay || []).forEach(e => { if (e.role !== 'FLEX') e.vs.forEach(v => vote(v, e.role)); });
+    });
+    SCOUT.forEach(t => (t.theyPlay || []).forEach(e => {
+      if (e.role !== 'FLEX') return;
+      const tot = {};
+      e.vs.forEach(v => { const m = votes.get(v) || {}, n = Object.values(m).reduce((a, b) => a + b, 0); Object.entries(m).forEach(([r, k]) => { tot[r] = (tot[r] || 0) + k / n; }); });
+      const best = Object.entries(tot).sort((a, b) => b[1] - a[1])[0];
+      if (best) { e.role = best[0]; e.flex = true; }
+    }));
+  }, null);
   const AVAIL = safe('Horarios semanales', () => P.avail(tab('Horarios semanales'), sheet.colors?.['Horarios semanales']), { week: '', hours: [], people: [] });
 
   // Un solo nombre por equipo aunque en cada pestaña se escriba de una forma («R. Wolvs» en el Calendario,
