@@ -8,7 +8,8 @@ export const TABS = [
   // Pestañas de la web (las escribe el puente; la web las vuelve a leer al momento)
   'Replays', 'Desde la web',
 ];
-const COLOR_TABS = { 'Horarios semanales': 'A1:L80' };
+// Colores que significan algo: disponibilidad en «Horarios semanales»; en las fichas, lo bien que llevamos cada campeón del pool
+const COLOR_TABS = { 'Horarios semanales': 'A1:L80', 'Rival LKK': 'A1:W120', 'Rival ACE': 'A1:W120', 'Scrims': 'A1:W120' };
 const LINK_TABS = ['Rival ACE', 'Rival LKK', 'Scrims'];
 const GRID_LINK_TABS = { LKK: 'A1:Z40' };
 

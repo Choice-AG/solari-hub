@@ -198,6 +198,72 @@ export function makeParser(config, fetchedAt) {
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
 
+  // ---------- Nuestro pool y «Counters meta» (debajo de la ficha del rival, en «Rival LKK», «Rival ACE» o «Scrims») ----------
+  const capFirst = s => { const t = stripEmoji(s).toLowerCase(); return t.replace(/^([¿¡]?)(\p{L})/u, (m, a, b) => a + b.toUpperCase()); };
+  // Leyenda «COLORES NOSOTROS ⏬»: una celda de color y, a su derecha, lo que significa (de mejor a peor)
+  const LEVELS_DEFAULT = [['#ffff00', 'Da miedo'], ['#ff0000', 'Muy bueno'], ['#00ff00', 'Buenillo'], ['#ffffff', 'Normal'], ['#9900ff', 'Malo']];
+  function poolLegend(g, colors) {
+    const h = g && colors && find(g, v => /^colores nosotros/i.test(v));
+    if (!h) return null;
+    const out = [];
+    for (let r = h[0] + 1; r < h[0] + 9; r++) { const hex = colors[r]?.[h[1]], name = at(g, r, h[1] + 1); if (hex && name) out.push([hex, capFirst(name)]); }
+    return out.length >= 3 ? out : null;
+  }
+  // Una columna por jugador (AZA, NICO…) con sus grupos («PRIORITARIOS», «NO FUNCIONAN»…) y, debajo de cada uno, sus campeones;
+  // el color de la casilla del nombre dice lo bien que lo lleva
+  function ourPool(g, colors, legend) {
+    const shorts = config.players.map(p => key(p.short));
+    const isNames = row => shorts.filter(s => (row || []).some(v => key(v) === s)).length >= 4;
+    const hr = g.findIndex(isNames);
+    if (hr < 0) return null;
+    const level = hex => { const i = legend.findIndex(([h]) => h === hex); return i < 0 || /normal/i.test(legend[i][1]) ? null : i; };
+    const isLabel = v => isUpper(stripEmoji(v)) && !isChamp(v);
+    const players = [];
+    config.players.forEach(p => {
+      const c = (g[hr] || []).findIndex(v => key(v) === key(p.short));
+      if (c < 0) return;
+      const groups = [];
+      let cur = null;
+      for (let r = hr + 1; r < Math.min(g.length, hr + 80); r++) {
+        if (isNames(g[r]) || /^nombre$/i.test(at(g, r, 1))) break;
+        const lab = at(g, r, c);
+        if (lab && isLabel(lab)) { cur = { name: capFirst(lab), champs: [] }; groups.push(cur); continue; }
+        for (let k = 0; k < 3; k++) {
+          const v = at(g, r, c + k);
+          if (!v || isLabel(v)) continue;
+          if (!cur) { cur = { name: '', champs: [] }; groups.push(cur); }
+          const lv = level(colors?.[r]?.[c + k]);
+          cur.champs.push(lv == null ? [champ(v)] : [champ(v), lv]);
+        }
+      }
+      players.push({ name: p.name, role: p.role, groups: groups.filter(x => x.champs.length) });
+    });
+    return players.some(p => p.groups.length) ? players : null;
+  }
+  // «COUNTERS META 26.22»: por línea, un campeón (y a su lado otros que valen igual) y debajo la lista de contra quién sale
+  function metaCounters(g) {
+    const h = find(g, v => /^counters meta/i.test(v));
+    if (!h) return null;
+    const [r0, c0] = h;
+    const split = s => [...new Set(s.split(/\s+-\s+|\s*-\s*(?=[A-Z])/).map(x => champ(x.trim())).filter(Boolean))];
+    const found = [];
+    for (let r = r0 + 1; r < g.length; r++) {
+      if (/^nombre$/i.test(at(g, r, 1))) break;
+      for (let c = Math.max(0, c0 - 6); c <= c0 + 14; c++) {
+        const v = at(g, r, c), list = at(g, r + 1, c + 1);
+        if (!v || isUpper(stripEmoji(v)) || !list || !isUpper(list) || /^colores|^counters/i.test(v)) continue;
+        const alt = at(g, r, c + 1);
+        found.push({ c, champ: champ(v), alt: alt && isUpper(alt) ? split(alt) : [], vs: split(list) });
+      }
+    }
+    if (!found.length) return null;
+    const first = Math.min(...found.map(e => e.c));
+    const by = Object.fromEntries(ROLES.map(x => [x, []]));
+    found.forEach(({ c, ...e }) => { const role = ROLES[Math.round((c - first) / 4)]; if (role) by[role].push(e); });
+    const m = at(g, ...h).match(/(\d+\.\d+)(?:\s*\(([^)]*)\))?/);
+    return { title: capFirst(at(g, ...h)).replace(/\(.*$/, '').trim(), patch: m ? m[1] : '', note: m?.[2] ? capFirst(m[2]) : '', by };
+  }
+
   // ---------- LKK: clasificación por grupos ----------
   function lkk(g) {
     const out = {};
@@ -539,7 +605,7 @@ export function makeParser(config, fetchedAt) {
     return { week: wm ? `Semana del ${wm[1]} al ${wm[2]}` : '', hours: hours || [], people };
   }
 
-  return { series, events, absences, lkk, playoffs, scout, teamLinks, champStats, matchups, tier, karkup, soloq, meta, avail };
+  return { series, events, absences, poolLegend, ourPool, metaCounters, LEVELS_DEFAULT, lkk, playoffs, scout, teamLinks, champStats, matchups, tier, karkup, soloq, meta, avail };
 }
 
 // Junta todo. `sheet` = { fetchedAt, tabs: { nombre: filas[][] }, colors: { 'Horarios semanales': hex[][] } }
@@ -571,6 +637,16 @@ export function parseSheet(sheet, config) {
   const KARKUP = safe('Karkup', () => P.karkup(tab('Karkup'), TIER), { teamKills: [], players: [] });
   const SOLOQ = safe('Soloq', () => P.soloq(tab('Soloq')), { week: '', target: null, players: [] });
   const META = safe('Meta Comp', () => P.meta(tab('Meta Comp')), { patch: '', tiers: [], blind: {}, lists: [] });
+  // Nuestro pool y los counters del meta: se copian en cada ficha; se coge la primera pestaña que los tenga
+  const POOL_TABS = ['Rival LKK', 'Rival ACE', 'Scrims'];
+  const LEVELS = POOL_TABS.map(t => safe(t + ' (leyenda)', () => P.poolLegend(tab(t, true), sheet.colors?.[t]), null)).find(Boolean) || P.LEVELS_DEFAULT;
+  const poolFrom = POOL_TABS.find(t => safe(t + ' (pool)', () => P.ourPool(tab(t, true), sheet.colors?.[t], LEVELS), null));
+  const ctrFrom = POOL_TABS.find(t => safe(t + ' (counters)', () => P.metaCounters(tab(t, true)), null));
+  const OURPICKS = {
+    levels: LEVELS.map(l => l[1]),
+    pool: poolFrom ? P.ourPool(tab(poolFrom, true), sheet.colors?.[poolFrom], LEVELS) : null, poolFrom: poolFrom || '',
+    counters: ctrFrom ? P.metaCounters(tab(ctrFrom, true)) : null, countersFrom: ctrFrom || '',
+  };
   const AVAIL = safe('Horarios semanales', () => P.avail(tab('Horarios semanales'), sheet.colors?.['Horarios semanales']), { week: '', hours: [], people: [] });
 
   // Un solo nombre por equipo aunque en cada pestaña se escriba de una forma («R. Wolvs» en el Calendario,
@@ -595,6 +671,6 @@ export function parseSheet(sheet, config) {
     SERIES, EVENTS, LKK, PLAYOFFS, SCOUT, OPGG,
     CHAMPS: { scrims: scr.list, liga: lig.list }, MAPS_PLAYED: { scrims: scr.maps, liga: lig.maps },
     BANS: { scrims: scr.bans, liga: lig.bans },
-    PICKTYPE: mu.pick, PLAYERS: mu.players, KARKUP, TIER, SOLOQ, META, AVAIL,
+    PICKTYPE: mu.pick, PLAYERS: mu.players, KARKUP, TIER, SOLOQ, META, AVAIL, OURPICKS,
   };
 }
