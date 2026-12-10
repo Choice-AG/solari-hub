@@ -20,8 +20,8 @@ function oneTypo(x, y) {
 // ¿Son el mismo equipo? La primera palabra tiene que coincidir (o ser su inicial: «R.» = «Red») y el resto
 // de palabras del nombre corto tiene que aparecer, en orden, en el largo. Al menos una palabra de 4+ letras
 // tiene que coincidir entera (o con una errata), para no juntar equipos solo por las iniciales.
-// Si una palabra solo encaja con una inicial suelta («Dragons» con la «D» de «Azure D Imserso») y al nombre largo
-// le sobra una palabra entera («Imserso»), son equipos distintos: esa inicial es de otra cosa.
+// Si una palabra solo encaja con una inicial suelta («Dawn» con la «D» de «Blue D Ravens») y al nombre largo
+// le sobra una palabra entera («Ravens»), son equipos distintos: esa inicial es de otra cosa.
 export function sameTeam(a, b) {
   const A = teamWords(a), B = teamWords(b);
   if (!A.length || !B.length) return false;
